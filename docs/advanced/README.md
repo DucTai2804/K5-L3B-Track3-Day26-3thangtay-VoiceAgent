@@ -24,8 +24,8 @@ Gắn observer latency của Pipecat để đo từ lúc VAD xác nhận ngườ
 
 ### Cách chạy trong repo này
 
-Pipeline ghi từng lượt thành dòng JSON có `role: "latency"`, thời gian đơn điệu của hai frame,
-và `latency_seconds`. Các dòng hội thoại vẫn được giữ nguyên. Đo một hay nhiều phiên bằng:
+Pipeline ghi từng lượt thành dòng JSON có `role: "latency"` và `latency_seconds`. Các dòng
+hội thoại vẫn được giữ nguyên. Đo một hay nhiều phiên bằng:
 
 ```bash
 voice-agent latency logs/transcript-*.jsonl

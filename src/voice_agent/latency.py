@@ -4,41 +4,8 @@ from __future__ import annotations
 
 import json
 import math
-from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from pathlib import Path
-
-
-class LatencyTracker:
-    """Ghép mốc dừng lời của user với mốc bắt đầu nói tiếp theo của bot."""
-
-    def __init__(self, on_measurement: Callable[[dict[str, float]], None] | None = None):
-        self._pending_user_stops: deque[float] = deque()
-        self._on_measurement = on_measurement
-
-    def user_stopped(self, timestamp: float) -> None:
-        """Lưu thời gian đơn điệu (giây) khi user kết thúc một lượt nói."""
-        if math.isfinite(timestamp):
-            self._pending_user_stops.append(timestamp)
-
-    def bot_started(self, timestamp: float) -> float | None:
-        """Ghép với lượt đang chờ, trả latency giây hoặc None nếu không có lượt."""
-        if not self._pending_user_stops or not math.isfinite(timestamp):
-            return None
-
-        user_stopped_at = self._pending_user_stops.popleft()
-        latency = timestamp - user_stopped_at
-        if latency < 0:
-            return None
-
-        measurement = {
-            "user_stopped_monotonic": user_stopped_at,
-            "bot_started_monotonic": timestamp,
-            "latency_seconds": latency,
-        }
-        if self._on_measurement:
-            self._on_measurement(measurement)
-        return latency
 
 
 def load_latency_samples(paths: Iterable[Path]) -> list[float]:

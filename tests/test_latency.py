@@ -4,38 +4,7 @@ from __future__ import annotations
 
 import json
 
-from voice_agent.latency import LatencyTracker, load_latency_samples, summarize_latencies
-
-
-def test_latency_tracker_pairs_each_user_stop_with_next_bot_start():
-    tracker = LatencyTracker()
-
-    tracker.user_stopped(10.0)
-    first = tracker.bot_started(11.25)
-    tracker.user_stopped(20.0)
-    second = tracker.bot_started(22.0)
-
-    assert first == 1.25
-    assert second == 2.0
-
-
-def test_bot_start_without_pending_user_stop_is_ignored():
-    assert LatencyTracker().bot_started(11.0) is None
-
-
-def test_latency_tracker_emits_timestamps_and_duration():
-    measurements = []
-    tracker = LatencyTracker(measurements.append)
-    tracker.user_stopped(10.0)
-
-    assert tracker.bot_started(11.5) == 1.5
-    assert measurements == [
-        {
-            "user_stopped_monotonic": 10.0,
-            "bot_started_monotonic": 11.5,
-            "latency_seconds": 1.5,
-        }
-    ]
+from voice_agent.latency import load_latency_samples, summarize_latencies
 
 
 async def test_pipecat_observer_writes_one_latency_row_per_turn(tmp_path):
