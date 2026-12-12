@@ -1,62 +1,67 @@
 # Voice Agent Architecture Record
 
-Team cập nhật tài liệu này cùng source. Ghi quyết định kiểm chứng được (số liệu, file, lệnh),
-không ghi API key. `voice-agent submission-check` fail nếu còn chữ `TODO`.
-
-> 👀 Xem bài mẫu đã điền đầy đủ, có sơ đồ và biểu đồ: [`ARCHITECTURE.example.md`](docs/examples/ARCHITECTURE.example.md)
+Tài liệu ghi các quyết định kiểm chứng được từ source và lần chạy ngày 12/12/2026. Không ghi API key.
 
 ## 1. System overview
 
-Mô tả luồng từ âm thanh người dùng đến âm thanh trả lời, gồm transport, VAD, STT, LLM, tool,
-TTS và nơi ghi transcript. Sửa sơ đồ nếu bạn thay đổi pipeline.
+VinCoffee voice agent hỗ trợ khách hỏi giờ mở cửa, chi nhánh, menu, giá, tiện ích, giao hàng,
+thanh toán và chính sách quán. Pipeline dùng microphone trình duyệt qua WebRTC, Silero VAD,
+Deepgram STT, Grok qua gateway tương thích OpenAI, tool `search_knowledge`, VieNeu TTS và ghi
+transcript JSONL trong `logs/`.
 
 ```text
-Mic ─► WebRTC ─► VAD ─► STT ─► LLM ◄──► search_knowledge
-                                │
-Loa ◄── WebRTC ◄──────── TTS ◄──┘
+Mic → WebRTC → Silero VAD → Deepgram STT → LLM ↔ search_knowledge
+Loa ← WebRTC ← VieNeu TTS ←────────────── LLM
+                         └─ transcript + latency JSONL
 ```
-
-TODO: domain đã chọn, người dùng mục tiêu, phạm vi câu hỏi agent được trả lời.
 
 ## 2. Thành phần và cấu hình chốt
 
 | Thành phần | Provider / model | Tham số chính | Lý do chọn |
 | --- | --- | --- | --- |
-| STT | TODO | TODO | TODO |
-| LLM | TODO | TODO | TODO |
-| TTS | TODO | TODO | TODO |
-| VAD / turn-taking | TODO | TODO | TODO |
-| Knowledge base | TODO (số mục, nguồn) | `KB_TOP_K`, `KB_MIN_SCORE` | TODO |
+| STT | Deepgram `nova-3` | Ngôn ngữ vi | Nhận tiếng Việt; online check xác nhận key hợp lệ. |
+| LLM | Grok `grok-4.7` qua gateway OpenAI-compatible, Responses API | temperature 0.3, max tokens 300 | Đã chạy cùng tool calling trong đánh giá giọng nói của nhóm. |
+| TTS | VieNeu `vieneu-v4`, voice `dang-quan` | speed 1.0 | Một request thử nghiệm với key mới trả HTTP 200 và audio PCM. |
+| VAD / turn-taking | Silero VAD | stop_secs 0.2, confidence 0.7, interruptions bật | Phản hồi nhanh và cho phép barge-in; ngưỡng ngắn có thể tách câu khi người nói ngập ngừng. |
+| Knowledge base | `knowledge/faq.md`, 16 mục VinCoffee | `KB_TOP_K=3`, `KB_MIN_SCORE=0.2` | Tìm kiếm từ khóa unigram/bigram có chuẩn hóa dấu tiếng Việt. |
 
 ## 3. Grounding và an toàn
 
-TODO: system prompt bắt buộc điều gì; khi nào gọi tool; xử lý `found=false`; cách tránh
-LLM trả lời ngoài tài liệu; thông tin nào không ghi vào log.
+- System prompt yêu cầu trả lời bằng tiếng Việt, ngắn gọn, không dùng Markdown và không bịa thông tin.
+- Mọi câu hỏi kiến thức phải gọi `search_knowledge`; câu chào/cảm ơn/tạm biệt không cần gọi tool.
+- Khi `found=false`, agent xin lỗi vì tài liệu chưa có thông tin rồi gợi ý hỏi chủ đề khác.
+- Khi không nghe rõ hoặc câu hỏi mơ hồ, prompt yêu cầu hỏi lại ngắn gọn.
+- Transcript lưu text user/assistant và latency; logger của transcript không lưu audio hay API key. Log tool có query tìm kiếm và trạng thái tìm thấy.
 
 ## 4. Thí nghiệm tuning
 
-Đo latency = từ lúc ngừng nói đến lúc nghe tiếng đầu tiên của bot (bấm giờ hoặc đọc TTFB
-trong log). Mỗi cấu hình hỏi cùng ≥ 5 câu.
+Độ trễ toàn lượt là từ VAD xác nhận người dùng dứt lời đến lúc bot bắt đầu nói. Không có mẫu
+toàn lượt hợp lệ trong lần kiểm tra ngày 12/12: microphone thu tiếng nói nền liên tục, làm ngắt
+lượt trước khi bot trả lời. Không dùng số TTFB TTS riêng để thay cho latency toàn pipeline.
 
-| # | Thay đổi so với baseline | Latency TB (s) | Số lần bị cắt lời | Đúng / tổng | Nhận xét |
-| --- | --- | ---: | ---: | ---: | --- |
-| 0 | Baseline (`.env.example`) | TODO | TODO | TODO | TODO |
-| 1 | TODO | TODO | TODO | TODO | TODO |
-| 2 | TODO | TODO | TODO | TODO | TODO |
-| 3 | TODO | TODO | TODO | TODO | TODO |
+| # | Cấu hình | Latency toàn lượt | Số lần bị cắt lời | Đúng / tổng | Nhận xét |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Cấu hình `.env` hiện tại: Grok + Deepgram + VieNeu; VAD stop 0.2s | Chưa có mẫu hợp lệ | Không đo trong phiên có kiểm soát | 16/16 trong phạm vi; từ chối đúng 4/4 ngoài phạm vi | Kết quả hội thoại theo `docs/EVALUATION.md`; retrieval offline đạt 20/20. |
 
-Kết luận cấu hình chốt và trade-off: TODO
+Đo riêng VieNeu TTS với key mới: TTFB 1.562 giây, nhận 111,360 byte PCM, tổng request 1.753
+giây. Đây là một request đơn lẻ, không phải trung bình hoặc p90 và không gồm STT/LLM/VAD.
+Chưa chạy so sánh nhiều cấu hình tuning nên không có số liệu trước/sau để kết luận trade-off.
 
 ## 5. Failure policy
 
-| Tình huống | Hành vi mong muốn | Đã kiểm tra? |
+| Tình huống | Hành vi / trạng thái | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | TODO |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | TODO |
-| Người dùng ngắt lời | TODO | TODO |
-| Provider lỗi 401/429/timeout | TODO | TODO |
-| Người dùng im lặng lâu | TODO | TODO |
+| Câu hỏi ngoài tài liệu | Xin lỗi, nói chưa có thông tin trong tài liệu; 4/4 câu ngoài phạm vi bị từ chối đúng trong E2E eval. | Có, `docs/EVALUATION.md`. |
+| STT nghe sai / câu mơ hồ | Prompt yêu cầu hỏi lại ngắn; E2E eval ghi nhận lỗi STT nhưng không làm sai câu trả lời. | Có trong bộ eval; chưa có test riêng cho câu mơ hồ. |
+| Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`; pipeline phát interruption và dừng bot khi VAD nhận giọng mới. | Đã thấy sự kiện interruption trong live session; phiên gần nhất không phải phép đo có kiểm soát. |
+| Provider lỗi 401/429/timeout | `check --online` báo provider/key; lỗi TTS được chuyển thành ErrorFrame để UI nhận. | Key mới và TTS HTTP 200 đã kiểm tra; chưa kiểm tra 401/timeout với key giả trong live. |
+| Người dùng im lặng lâu | Không có follow-up/auto-disconnect riêng; phiên chờ lượt tiếp theo. | Source chưa triển khai idle policy. |
 
 ## 6. Reproducibility
 
-TODO: phiên bản Python, `pipecat-ai`, model, lệnh chạy, phần cứng/mạng khi đo latency.
+- Môi trường kiểm tra: Windows, Python 3.13.13, Pipecat 1.18.0, Chrome và WebRTC.
+- Cấu hình provider: Grok `grok-4.7`, Deepgram `nova-3`, VieNeu `vieneu-v4`; secret lấy từ `.env` và không commit.
+- Chạy agent: `.venv\\Scripts\\python.exe -m voice_agent.cli run`.
+- Chạy retrieval eval: `.venv\\Scripts\\python.exe -m voice_agent.cli eval`.
+- Tổng hợp latency: `.venv\\Scripts\\python.exe -m voice_agent.cli latency logs/transcript-*.jsonl`.
+- Lần kiểm tra này chưa có transcript latency toàn lượt do không thu được một lượt user→bot hoàn chỉnh; kết quả TTS độc lập nêu ở mục 4.

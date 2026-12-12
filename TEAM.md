@@ -20,7 +20,7 @@ mình, rồi tự viết.
 
 ## ThieuTheNgoc-2A202603788
 
-- Phần việc đã làm: Triển khai Bài C đo latency tự động; thêm unit test, cập nhật hướng dẫn dùng lệnh latency và khai báo AI. Key VieNeu được xác nhận hợp lệ; một lượt TTS thử nghiệm trả audio với TTFB 5.372 giây. Chưa có mẫu latency end-to-end vì gói VieNeu trả HTTP 429 khi chạy phiên voice.
+- Phần việc đã làm: Triển khai Bài C đo latency tự động; thêm unit test, cập nhật hướng dẫn dùng lệnh latency và khai báo AI. Key VieNeu mới được xác nhận hợp lệ; một lượt TTS thử nghiệm trả audio với TTFB 1.562 giây. Chưa có mẫu latency end-to-end trong lần chạy mới vì microphone thu tiếng nói nền liên tục trước khi bot trả lời.
 - Commit / file chính: Nhánh `feat/advanced-ci`; `src/voice_agent/bot.py`, `src/voice_agent/latency.py`, `src/voice_agent/cli.py`, `tests/test_latency.py`.
 - Điều học được: Cách dùng Pipecat observer theo dõi lượt nói, ghi latency vào transcript JSONL và tổng hợp trung bình/p90; cần phân biệt TTFB riêng TTS với độ trễ toàn lượt.
 
