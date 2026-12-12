@@ -40,6 +40,31 @@ def test_bot_module_imports():
             "AnthropicLLMService",
             "CartesiaTTSService",
         ),
+        (
+            {
+                "STT_PROVIDER": "deepgram",
+                "DEEPGRAM_API_KEY": "dg-test",
+                "TTS_PROVIDER": "vieneu",
+                "VIENEU_API_KEY": "vn_sk_test",
+                "TTS_MODEL": "",
+            },
+            "DeepgramSTTService",
+            "OpenAILLMService",
+            "_VieNeuTTSService",
+        ),
+        (
+            {
+                "LLM_API": "responses",
+                "STT_PROVIDER": "deepgram",
+                "DEEPGRAM_API_KEY": "dg-test",
+                "TTS_PROVIDER": "vieneu",
+                "VIENEU_API_KEY": "vn_sk_test",
+                "TTS_MODEL": "",
+            },
+            "DeepgramSTTService",
+            "_OpenAIResponsesLLMService",
+            "_VieNeuTTSService",
+        ),
     ],
 )
 def test_service_factory(base_env, overrides, stt_cls, llm_cls, tts_cls):
@@ -91,3 +116,38 @@ def test_system_prompt_enforces_voice_and_grounding(base_env):
     assert "Mai" in prompt
     assert SEARCH_KNOWLEDGE in prompt
     assert "markdown" in prompt
+
+
+async def test_responses_llm_service_formats_context_and_tools(base_env):
+    from types import SimpleNamespace
+
+    from pipecat.adapters.schemas.tools_schema import ToolsSchema
+    from pipecat.processors.aggregators.llm_context import LLMContext
+
+    from voice_agent.tools import knowledge_tool_schema
+
+    cfg = load_config({**base_env, "LLM_API": "responses", "LLM_MODEL": "grok-4.7"})
+    llm = build_llm(cfg, "Hệ thống")
+    captured = {}
+
+    async def fake_create(**kwargs):
+        captured.update(kwargs)
+
+        async def gen():
+            yield SimpleNamespace(
+                type="response.output_text.delta",
+                delta="Xin chào",
+            )
+
+        return gen()
+
+    llm._client = SimpleNamespace(responses=SimpleNamespace(create=fake_create))
+    ctx = LLMContext(
+        messages=[{"role": "user", "content": "Quán mở cửa mấy giờ?"}],
+        tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]),
+    )
+    stream = await llm.get_chat_completions(ctx)
+    chunks = [c async for c in stream]
+    assert captured["model"] == "grok-4.7"
+    assert captured["tools"][0]["name"] == SEARCH_KNOWLEDGE
+    assert chunks[0].choices[0].delta.content == "Xin chào"

@@ -76,6 +76,11 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             "https://api.cartesia.ai/voices",
             {"X-API-Key": key, "Cartesia-Version": "2025-04-16"},
         ),
+        "vieneu": (
+            (cfg.tts_base_url.rstrip("/") if cfg.tts_base_url else "https://api.vieneu.io/api/v1")
+            + "/voices",
+            {"Authorization": f"Bearer {key}"},
+        ),
     }
     url, headers = requests[provider]
     try:
