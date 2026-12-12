@@ -14,7 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 LLM_PROVIDERS = ("openai", "anthropic")
 STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+TTS_PROVIDERS = ("openai", "cartesia", "vieneu")
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
@@ -22,6 +22,7 @@ API_KEY_ENV = {
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
+    "vieneu": "VIENEU_API_KEY",
 }
 
 DEFAULT_MODELS = {
@@ -31,6 +32,7 @@ DEFAULT_MODELS = {
     ("stt", "deepgram"): "nova-3",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
+    ("tts", "vieneu"): "vieneu-v4",
 }
 
 PLACEHOLDER_KEYS = {"", "sk-replace_me", "replace_me"}

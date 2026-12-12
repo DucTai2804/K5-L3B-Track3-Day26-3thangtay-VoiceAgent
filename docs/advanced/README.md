@@ -22,6 +22,19 @@ Viết một observer Pipecat (`pipecat.observers`) ghi thời điểm `UserStop
 `BotStartedSpeakingFrame` cho mỗi lượt, tính latency và ghi vào transcript JSONL. Thêm lệnh
 `voice-agent latency logs/transcript-*.jsonl` in trung bình và p90.
 
+### Cách chạy trong repo này
+
+Pipeline ghi từng lượt thành dòng JSON có `role: "latency"`, thời gian đơn điệu của hai frame,
+và `latency_seconds`. Các dòng hội thoại vẫn được giữ nguyên. Đo một hay nhiều phiên bằng:
+
+```bash
+voice-agent latency logs/transcript-*.jsonl
+```
+
+Lệnh in số lượt, trung bình và p90 (nearest-rank). Để có số liệu so sánh trước/sau, chạy cùng
+một bộ câu hỏi trên baseline và trên nhánh có observer, rồi ghi kết quả thực đo vào
+`ARCHITECTURE.md` và `docs/EVALUATION.md`; không dùng số ví dụ hoặc số ước lượng.
+
 ## D. Xử lý im lặng và kết thúc hội thoại
 
 Dùng sự kiện `on_user_turn_idle` của user aggregator: sau N giây im lặng thì hỏi

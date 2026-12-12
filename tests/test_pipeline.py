@@ -40,6 +40,17 @@ def test_bot_module_imports():
             "AnthropicLLMService",
             "CartesiaTTSService",
         ),
+        (
+            {
+                "TTS_PROVIDER": "vieneu",
+                "VIENEU_API_KEY": "vn_test-not-a-real-key",
+                "TTS_MODEL": "vieneu-v4",
+                "TTS_VOICE": "dang-quan",
+            },
+            "OpenAISTTService",
+            "OpenAILLMService",
+            "VieNeuTTSService",
+        ),
     ],
 )
 def test_service_factory(base_env, overrides, stt_cls, llm_cls, tts_cls):
@@ -55,6 +66,24 @@ def test_openai_compatible_base_url(base_env):
     cfg = load_config({**base_env, "LLM_BASE_URL": "http://localhost:11434/v1"})
     llm = build_llm(cfg, "x")
     assert "localhost:11434" in str(llm._client.base_url)
+
+
+def test_vieneu_tts_uses_openai_compatible_cloud_endpoint(base_env):
+    cfg = load_config(
+        {
+            **base_env,
+            "TTS_PROVIDER": "vieneu",
+            "VIENEU_API_KEY": "vn_test-not-a-real-key",
+            "TTS_MODEL": "vieneu-v4",
+            "TTS_VOICE": "dang-quan",
+        }
+    )
+    service = build_tts(cfg)
+
+    assert type(service).__name__ == "VieNeuTTSService"
+    assert str(service._client.base_url) == "https://api.vieneu.io/api/v1/"
+    assert service._settings.model == "vieneu-v4"
+    assert service._settings.voice == "dang-quan"
 
 
 def test_tool_registers_on_llm(base_env):

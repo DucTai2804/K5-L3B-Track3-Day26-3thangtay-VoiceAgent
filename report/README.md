@@ -17,6 +17,6 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| | |
+| ChatGPT / OpenAI Codex | Hỗ trợ triển khai Bài C (đo latency), viết unit test và cập nhật hướng dẫn sử dụng. |
 
 Không dùng AI thì ghi "Không sử dụng".
