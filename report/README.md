@@ -20,9 +20,9 @@ Thư mục: https://drive.google.com/drive/folders/1oWUsEYbFr03ovvQHvA6v7IOeQF4E
 
 Trạng thái: Gia Nam đã quay video ngày 12/12/2026, file `Video demo.mp4`.
 Kiểm tra metadata: dài 111,49 giây (1 phút 51 giây), hình 1920×1008, có track âm thanh AAC stereo.
-Đã kiểm tra file trên Drive và quyền bất kỳ ai có liên kết đều xem được. Tại thời điểm
-kiểm tra, Drive còn xử lý video nên chưa phát trực tiếp; chưa rà soát nội dung/độ rõ
-hai nguồn tiếng. Cần kiểm tra phát lại sau khi xử lý xong.
+Đã kiểm tra file trên Drive và quyền bất kỳ ai có liên kết đều xem được. Lần kiểm tra
+sau đã thấy trình phát thay cho thông báo đang xử lý; chưa xem/nghe toàn bộ để xác nhận
+đủ ba tình huống và độ rõ hai nguồn tiếng.
 Không đọc đáp án tự nghĩ; dùng câu hỏi có thông tin thực sự trong `knowledge/faq.md`.
 
 Cấu hình chọn sau tuning: `concise`, VAD 0.2s, max tokens 150. Đã đo đủ bốn

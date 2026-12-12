@@ -4,7 +4,7 @@
 > Tài liệu mô tả source tại commit nền `be38cfc` và thay đổi trên nhánh Người 2.
 > Đã tích hợp KB/eval VinCoffee và observer latency từ `main` tại `8a4968a`.
 > Đã đo 4 cấu hình × 5 câu VinCoffee bằng WebRTC tổng hợp với key VieNeu mới.
-> Chọn concise (VAD 0.2s / 150 token); video demo chưa quay.
+> Chọn concise (VAD 0.2s / 150 token); video 111,49 giây đã upload Drive; link ở `report/README.md`.
 
 ## 1. System overview
 
@@ -154,11 +154,13 @@ riêng tại `docs/tuning/RESULTS.md`, không gán sang domain mới.
 - Lệnh kiểm tra: `ruff check .`, `pytest -q`, `voice-agent eval`, `voice-agent submission-check`.
 - Người 2 điền phần video trong `report/README.md`; đã khai báo phần Codex hỗ trợ Người 2,
   Người 3 bổ sung khai báo công cụ của các thành viên khác nếu có.
-  Kịch bản demo có sẵn trong báo cáo; video và link xem công khai chưa thực hiện.
+  Video 111,49 giây đã upload; link trực tiếp và quyền xem công khai đã kiểm tra.
 
 Kết quả kiểm tra kết nối và giới hạn bằng chứng: `docs/PROVIDER_CHECK.md`.
 Trạng thái tích hợp mới: `docs/INTEGRATION_CHECK.md`. Đánh giá 20 câu giọng nói do
 Người 1 báo cáo được giữ trong `docs/EVALUATION.md`; không thay bằng số đo benchmark cũ.
 
-Tài liệu kiến trúc đã ghi số đo và giới hạn bằng chứng; toàn bộ bài chưa sẵn sàng nộp
-khi chưa có video và chưa xác nhận lại trải nghiệm micro ở cấu hình mới.
+Code, tuning và hồ sơ đã có; trước khi nộp cần bật GitHub Actions cho repo fork,
+đợi CI xanh và xem lại video đủ ba tình huống, rõ hai nguồn tiếng. Đánh giá 20 câu
+giọng nói của Người 1 dùng cấu hình 300 token; cấu hình 150 token chỉ có bộ tuning
+5 câu/profile, chưa chạy lại đủ 20 câu bằng micro.
