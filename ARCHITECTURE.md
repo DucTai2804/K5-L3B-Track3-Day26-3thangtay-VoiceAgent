@@ -2,15 +2,17 @@
 
 > Phạm vi Người 2: baseline, tuning, kiến trúc và video demo.
 > Tài liệu mô tả source tại commit nền `be38cfc` và thay đổi trên nhánh Người 2.
-> Đã đo ba cấu hình × năm câu bằng âm thanh tổng hợp qua WebRTC/API thật.
-> Cấu hình thứ tư dừng vì quota VieNeu; chưa đo đủ bộ bằng micro hay quay video.
+> Đã tích hợp KB/eval VinCoffee và observer latency từ `main` tại `8a4968a`.
+> Bảng tuning bên dưới là số đo cũ trên KB mẫu Voice Agent, chưa phải số đo VinCoffee.
+> Đo lại trên domain mới và video đang chờ quyền TTS còn lượt API.
 
 ## 1. System overview
 
 VinCoffee là trợ lý hỏi đáp bằng tiếng Việt dành cho khách quán cà phê/trà sữa.
 Agent tên Minh, tư vấn ngắn gọn, thân thiện. Phạm vi trả lời do `knowledge/faq.md`
 quyết định; chỉ giới thiệu menu, giá, giờ mở cửa, dịch vụ khi KB thực sự có thông tin.
-Hiện KB vẫn là mẫu Voice Agent 10 mục, chờ Người 1 thay bằng tài liệu VinCoffee ít nhất 15 mục.
+KB hiện có 16 mục VinCoffee của Người 1. Bộ eval có 20 câu (16 trong phạm vi, 4 ngoài
+phạm vi); kiểm tra retrieval trên nhánh đã tích hợp đạt 100% (20/20).
 
 ```mermaid
 flowchart LR
@@ -25,6 +27,9 @@ flowchart LR
     Out --> Assistant[Assistant context aggregator]
     User -. on_user_turn_stopped .-> Log[logs/transcript-session.jsonl]
     Assistant -. on_assistant_turn_stopped .-> Log
+    User -. VADUserStoppedSpeakingFrame .-> Latency[UserBotLatencyObserver]
+    Out -. BotStartedSpeakingFrame .-> Latency
+    Latency -. latency_seconds .-> Log
 ```
 
 `src/voice_agent/bot.py` ghép transport, STT, user aggregator, LLM, TTS, output và
@@ -33,7 +38,7 @@ processor độc lập đặt trước STT trong danh sách pipeline. `LLMContex
 và khai báo tool. Khi client sẵn sàng, bot đọc greeting; khi client ngắt kết nối,
 runner hủy phiên. UI mặc định ở `http://localhost:7860/client`.
 
-## 2. Thành phần và cấu hình chọn cho KB hiện tại
+## 2. Thành phần và cấu hình đề xuất cho VinCoffee
 
 Provider/model lấy từ `.env`; cần giữ cố định trong một vòng so sánh bốn profile.
 Bảng dưới ghi bộ dịch vụ đã xác thực bằng API thật ngày 12/12/2026.
@@ -45,7 +50,7 @@ Baseline của đề dùng OpenAI; các thí nghiệm nhóm dùng bộ dịch v�
 | LLM | Gateway `1gw.gwai.cloud` / tên model `grok-4.7` do bên bán cung cấp | `LLM_API=responses`, temperature 0.3, max tokens 300 | Responses HTTP hoạt động; Chat Completions bị gateway trả 403. Chưa kiểm chứng được model phía sau gateway |
 | TTS | VieNeu Cloud / `vieneu-v4` | voice `dang-quan`, speed 1.0, PCM mono 24 kHz | Adapter `vieneu.py` đã tạo âm thanh từ câu trả lời streaming |
 | VAD / turn-taking | Silero + cơ chế user turn của Pipecat | stop 0.6s, confidence 0.7, interruptions true | Chọn `vad-balanced` sau so sánh với 0.2s và 1.0s; chi tiết mục 4 |
-| Knowledge | Markdown + retrieval từ khóa/IDF | top-k 3, min-score 0.2 | Không cần embedding; KB VinCoffee do Người 1 bàn giao |
+| Knowledge | Markdown + retrieval từ khóa/IDF; 16 mục VinCoffee | top-k 3, min-score 0.2 | Đã tích hợp dữ liệu Người 1; retrieval 20/20 |
 | Transport / logs | SmallWebRTC / JSONL | port 7860 | Transcript lưu văn bản, metrics service in terminal |
 
 Persona chung: “Nhân viên tư vấn thân thiện, nói ngắn gọn, tự nhiên bằng tiếng Việt
@@ -61,9 +66,9 @@ model hoặc key nên dùng được với bộ dịch vụ đã chọn trong `.
 `VIENEU_API_KEY` và `TTS_BASE_URL` độc lập với key/URL Grok. Người dùng đã cho phép gửi
 đoạn KB truy xuất tới gateway Grok và câu trả lời tới VieNeu để kiểm tra.
 
-Cấu hình chọn: `vad-balanced`, VAD 0.6s và max tokens 300. Các giá trị còn lại giữ như
-trong bảng; chưa thử tổ hợp VAD 0.6s + 150 token. Chọn lại nếu KB VinCoffee làm thay đổi
-độ đúng hoặc cách ngắt lượt; đây chưa phải kết luận tối ưu cho mọi domain.
+Cấu hình đề xuất: `vad-balanced`, VAD 0.6s và max tokens 300, dựa trên phép đo trước khi
+đổi KB. Các giá trị còn lại giữ như bảng; chưa thử tổ hợp VAD 0.6s + 150 token.
+Chưa kết luận cấu hình tối ưu cho VinCoffee khi chưa đo lại cùng bộ câu hỏi domain mới.
 
 ## 3. Grounding và an toàn
 
@@ -82,12 +87,18 @@ Grounding hiện được yêu cầu bằng prompt, chưa có lớp cưỡng ch�
 và câu trả lời end-to-end đều đúng; cần đánh giá bằng giọng nói riêng.
 
 `TranscriptLogger` ghi timestamp, session, role, text và cờ như `interrupted`/`greeting`;
+observer Người 3 bổ sung dòng `role=latency` có `latency_seconds`. Lệnh
+`voice-agent latency logs/transcript-*.jsonl` tổng hợp trung bình/p90 theo nearest-rank.
 không ghi audio hoặc API key. Văn bản câu hỏi vẫn có thể chứa thông tin cá nhân, nên chỉ
 trích đoạn đã làm sạch vào báo cáo. Giữ `.env`, log thô và video ngoài Git.
 
 ## 4. Thí nghiệm tuning
 
 ### Phương pháp
+
+**Phạm vi bảng số đo: KB mẫu Voice Agent trước khi tích hợp VinCoffee.** Sau khi đổi
+KB, không dùng lại bảng này để tuyên bố đã đo domain mới. Xem `docs/INTEGRATION_CHECK.md`
+cho trạng thái kiểm chứng sau ghép nhánh.
 
 Chạy baseline và ba biến thể, cùng năm câu, cùng thứ tự và cùng KB/provider/model.
 Âm thanh câu hỏi tổng hợp một lần rồi dùng lại. Mỗi profile dùng một phiên mới;
@@ -122,15 +133,17 @@ baseline khoảng 10,8%. Trung vị lại tăng từ 5.921s lên 6.045s; không 
 trong bộ thử này, nên chọn mức chờ vừa phải 0.6s. Một lần chạy mỗi câu, thứ tự cố định
 và cache/mạng/provider biến động chưa đủ để chứng minh quan hệ nhân quả hoặc tối ưu chung.
 
-Sau merge KB VinCoffee/tính năng Người 3, cần đo lại cùng năm câu domain mới, ghi hash
-KB và bàn giao số đo cho Người 1. Ba cấu hình đầy đủ đáp ứng số lượng tối thiểu trong đề;
-kế hoạch bốn profile còn concise chưa hoàn tất vì quota trial.
+KB VinCoffee và observer Người 3 đã được tích hợp. Script benchmark mặc định chọn năm
+câu VinCoffee và lưu cả số đo PCM tại client lẫn các mẫu observer vào trường riêng;
+không gộp hai loại metric. Chưa chạy được vòng domain mới với key TTS đã hết lượt ngày.
+Ba cấu hình cũ đáp ứng số lượng cấu hình của đề, nhưng cần đo lại để báo cáo khớp domain
+cuối cùng. Profile concise cũ cũng chưa hoàn tất vì quota trial.
 
 ## 5. Failure policy
 
 | Tình huống | Source hiện tại và cách xử lý khi đánh giá | Bằng chứng |
 | --- | --- | --- |
-| Ngoài tài liệu | Bot từ chối câu giá vàng và các câu quán chưa có trong KB | Transcript micro `7c79934c`, `f0934015`; trích đoạn tại `docs/PROVIDER_CHECK.md` |
+| Ngoài tài liệu | Kiểm tra mới với phở/bún chả: tool không tìm thấy và model từ chối; Người 1 báo cáo 4/4 câu ngoài phạm vi | `docs/INTEGRATION_CHECK.md`, `docs/EVALUATION.md`; transcript micro cũ thuộc KB mẫu |
 | STT sai / câu mơ hồ | Prompt yêu cầu hỏi lại; lỗi từ tiếng Anh trong benchmark vẫn được sửa theo ngữ cảnh | Đã thấy STT sai từ; chưa thử có hệ thống câu mơ hồ |
 | Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`; người dùng xác nhận thử xong sau hướng dẫn | Chưa có video hoặc bằng chứng thời gian dừng âm thanh để chấm barge-in |
 | Không cho ngắt lời | `false` gắn `AlwaysUserMuteStrategy`; không dùng cho video có yêu cầu barge-in | Chưa thử trực tiếp; giữ true trong cả bốn profile |
@@ -154,12 +167,17 @@ kế hoạch bốn profile còn concise chưa hoàn tất vì quota trial.
   Git nền đầy đủ: `be38cfc4901bca15b9bd3ad9a0d1d16305b1f93d`, working tree dirty của
   nhánh Người 2. Số đo và manifest cục bộ: `logs/benchmark-20261212-110605/`;
   CSV tổng hợp được lưu tại `docs/tuning/measurements.csv`.
+- Hash trên thuộc KB mẫu của vòng đo cũ. KB VinCoffee mới có SHA256
+  `6f169ee8379a4cbe9a3a704a335d1e1c4cd26a010e76eff3d27d65f2b58a5043`, nhận từ
+  `origin/main` tại `8a4968a`; chưa có bảng latency theo các profile trên hash mới.
 - Lệnh kiểm tra: `ruff check .`, `pytest -q`, `voice-agent eval`, `voice-agent submission-check`.
 - Người 2 điền phần video trong `report/README.md`; đã khai báo phần Codex hỗ trợ Người 2,
   Người 3 bổ sung khai báo công cụ của các thành viên khác nếu có.
   Kịch bản demo có sẵn trong báo cáo; video và link xem công khai chưa thực hiện.
 
 Kết quả kiểm tra kết nối và giới hạn bằng chứng: `docs/PROVIDER_CHECK.md`.
+Trạng thái tích hợp mới: `docs/INTEGRATION_CHECK.md`. Đánh giá 20 câu giọng nói do
+Người 1 báo cáo được giữ trong `docs/EVALUATION.md`; không thay bằng số đo benchmark cũ.
 
 Tài liệu kiến trúc đã ghi số đo và giới hạn bằng chứng; toàn bộ bài chưa sẵn sàng nộp
 khi thiếu KB/eval domain, đánh giá bằng giọng nói đủ bộ, hồ sơ nhóm và video.

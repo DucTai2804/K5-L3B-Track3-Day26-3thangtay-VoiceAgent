@@ -5,15 +5,17 @@ Nhóm **3thangtay**, lớp **L3B**. Nhánh: `feat/vincoffee-tuning-architecture`
 Commit tích hợp dịch vụ: `59fb1dd` — Responses gateway, VieNeu streaming TTS,
 kiểm tra provider và sửa UTF-8 Windows. Tài liệu/benchmark/hồ sơ Người 2 nằm trong
 commit riêng sau đó để nhóm dễ rà soát khi ghép nhánh.
+Đã cập nhật từ `origin/main` tại `8a4968a`: KB/eval VinCoffee của Người 1 và observer
+latency của Người 3. Chi tiết kiểm chứng mới ở `docs/INTEGRATION_CHECK.md`.
 
 ## Đã hoàn thiện
 
 | Phần | Sản phẩm và bằng chứng |
 | --- | --- |
 | Kết nối dịch vụ | Deepgram Nova-3 STT, Grok gateway qua Responses HTTP, VieNeu V4 TTS; kiểm tra API và WebRTC thật đã qua trước khi hết quota |
-| Tuning | Ba profile đầy đủ, mỗi profile cùng năm câu tổng hợp; thêm một lượt của profile 150 token; CSV tại `docs/tuning/measurements.csv` |
+| Tuning | Ba profile trên KB mẫu, mỗi profile cùng năm câu tổng hợp; thêm một lượt 150 token; CSV lịch sử tại `docs/tuning/measurements.csv`. Bộ câu VinCoffee đã chuẩn bị, chưa đo lại |
 | Kiến trúc | `ARCHITECTURE.md`, khớp source và nêu rõ các hành vi chưa kiểm chứng |
-| Cấu hình chọn | VAD 0.6s, confidence 0.7, max tokens 300, interruptions true; template không có secret tại `configs/tuning/vincoffee.env.example` |
+| Cấu hình đề xuất | VAD 0.6s, confidence 0.7, max tokens 300, interruptions true; cần xác minh lại trên VinCoffee. Template không có secret tại `configs/tuning/vincoffee.env.example` |
 | Tái lập | `scripts/Start-Tuning.ps1`, `scripts/benchmark_voice.py`, `docs/TUNING_RUNBOOK.md` |
 | Hồ sơ Người 2 | Mục cá nhân trong `TEAM.md`, khai báo Codex trong `report/README.md` |
 | Chuẩn bị video | Kịch bản 1–2 phút và các tình huống trong `report/README.md`; chưa có video/link |
@@ -26,13 +28,13 @@ Xem giới hạn, phương pháp và quyết định chọn cấu hình trong `d
 ## Chỗ cần phối hợp khi ghép nhánh
 
 - Người 1 sở hữu `knowledge/faq.md`, `eval/questions.json`, `docs/EVALUATION.md`.
-  Nhánh Người 2 giữ dữ liệu mẫu để không ghi đè nội dung domain của Người 1.
+  Đã nhận nguyên bộ 16 mục/20 câu và báo cáo giọng nói từ `main`, không ghi đè bằng KB mẫu.
 - Người 3 có thể cũng sửa `src/voice_agent/*`, `tests/*`, `TEAM.md`, `report/README.md`.
   Phần Người 2 sửa source để kết nối bộ API thực tế sau khi gateway từ chối Chat Completions;
   giữ cả adapter này và tính năng nâng cao của Người 3 khi xử lý conflict.
 - Mỗi thành viên giữ `.env` riêng; `.env` và `logs/` không thuộc commit. Template mới
   không chứa quyền API. Không chia sẻ key trong PR/chat hoặc đưa audio/video vào Git.
-- Các hồ sơ thành viên khác trong `TEAM.md` vẫn để họ tự điền; chỉ mục Gia Nam đã hoàn thiện.
+- Giữ các mục cá nhân Tài/Ngọc từ `main` cùng mục Gia Nam trên nhánh Người 2.
 
 ## Cách chạy trên máy khác
 
@@ -54,17 +56,16 @@ không tái sử dụng số đo trên như kết quả của cấu hình khác.
 
 ## Những phần còn thiếu để nộp
 
-1. **KB/eval VinCoffee:** hiện local và `main` vẫn là baseline 10 mục/10 câu, có hai câu
-   ngoài phạm vi. Chờ Người 1 bàn giao tối thiểu 15 mục, 15 câu/ba ngoài phạm vi.
-2. **Đánh giá cuối:** Người 1 hỏi đủ bộ bằng giọng nói và điền `docs/EVALUATION.md`;
-   Người 2 đo lại trên KB mới trước khi kết luận cấu hình cuối cùng.
+1. **KB/eval đã nhận:** 16 mục/20 câu, bốn câu ngoài phạm vi, retrieval sau ghép đạt 20/20.
+2. **Đánh giá cuối:** giữ báo cáo giọng nói 20 câu của Người 1 trong `docs/EVALUATION.md`;
+   Người 2 còn đo lại các profile VinCoffee trước khi kết luận cấu hình cuối cùng.
 3. **Quota:** VieNeu trial đã chạm 50 API call trong ngày 12/12/2026. Cấu hình concise
    chưa hoàn tất; không tự retry khi còn giới hạn. Quota ngày mở lại 00:00 ngày 13/12,
    giờ Việt Nam, nếu gói thử vẫn còn hiệu lực. Gia Nam chọn hoàn thiện code/tài liệu trước,
    chưa nâng cấp dịch vụ. Chưa có cách phát tiếng cloud mới với key này trước reset.
 4. **Video:** chưa quay/upload Drive. Quay sau khi ghép KB và có quota: đúng tài liệu,
    ngoài phạm vi bị từ chối, ngắt lời. Kịch bản đã có sẵn trong báo cáo.
-5. **Tích hợp:** ghép các nhánh, chạy kiểm tra bên dưới, xác minh GitHub Actions và video
+5. **Tích hợp:** đã ghép local và chạy kiểm tra bên dưới; tiếp theo xác minh GitHub Actions và video
    mở được ở cửa sổ ẩn danh. Mỗi thành viên tự nộp link repo lên LMS.
 
 ```powershell
@@ -74,5 +75,5 @@ không tái sử dụng số đo trên như kết quả của cấu hình khác.
 .\.venv\Scripts\python.exe -m voice_agent.cli submission-check
 ```
 
-`submission-check` hiện đạt mục kiến trúc, retrieval và bảo vệ `.env`; còn thiếu đánh giá,
-video, số mục KB và số câu eval. Không coi code/test xanh là toàn bộ bài đã hoàn tất.
+`submission-check` hiện chỉ còn thiếu link video. Không coi code/test xanh hoặc báo cáo
+không còn placeholder là bằng chứng đã đo đủ tuning trên domain mới và có video.

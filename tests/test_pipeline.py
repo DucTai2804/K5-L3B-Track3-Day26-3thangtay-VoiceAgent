@@ -40,6 +40,30 @@ def test_bot_module_imports():
             "AnthropicLLMService",
             "CartesiaTTSService",
         ),
+        (
+            {
+                "TTS_PROVIDER": "vieneu",
+                "VIENEU_API_KEY": "vn_test-not-a-real-key",
+                "TTS_MODEL": "vieneu-v4",
+                "TTS_VOICE": "dang-quan",
+            },
+            "OpenAISTTService",
+            "OpenAILLMService",
+            "VieNeuTTSService",
+        ),
+        (
+            {
+                "LLM_API": "responses",
+                "STT_PROVIDER": "deepgram",
+                "DEEPGRAM_API_KEY": "dg-test",
+                "TTS_PROVIDER": "vieneu",
+                "VIENEU_API_KEY": "vn_sk_test",
+                "TTS_MODEL": "",
+            },
+            "DeepgramSTTService",
+            "OpenAIResponsesHttpLLMService",
+            "VieNeuTTSService",
+        ),
     ],
 )
 def test_service_factory(base_env, overrides, stt_cls, llm_cls, tts_cls):
@@ -55,6 +79,39 @@ def test_openai_compatible_base_url(base_env):
     cfg = load_config({**base_env, "LLM_BASE_URL": "http://localhost:11434/v1"})
     llm = build_llm(cfg, "x")
     assert "localhost:11434" in str(llm._client.base_url)
+
+
+async def test_vieneu_tts_uses_openai_compatible_cloud_endpoint(base_env):
+    import json
+
+    import httpx
+    from pipecat.frames.frames import TTSAudioRawFrame
+
+    cfg = load_config(
+        {
+            **base_env,
+            "TTS_PROVIDER": "vieneu",
+            "VIENEU_API_KEY": "vn_test-not-a-real-key",
+            "TTS_MODEL": "vieneu-v4",
+            "TTS_VOICE": "dang-quan",
+        }
+    )
+    service = build_tts(cfg)
+
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        return httpx.Response(200, content=b"\x01\x00", headers={"X-Sample-Rate": "24000"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        service._http_client = client
+        frames = [frame async for frame in service.run_tts("Xin chào", "factory-test")]
+    payload = json.loads(requests[0].content)
+    assert str(requests[0].url) == "https://api.vieneu.io/api/v1/audio/speech"
+    assert payload["model"] == "vieneu-v4"
+    assert payload["voice"] == "dang-quan"
+    assert any(isinstance(frame, TTSAudioRawFrame) for frame in frames)
 
 
 def test_tool_registers_on_llm(base_env):
@@ -91,3 +148,32 @@ def test_system_prompt_enforces_voice_and_grounding(base_env):
     assert "Mai" in prompt
     assert SEARCH_KNOWLEDGE in prompt
     assert "markdown" in prompt
+
+
+async def test_responses_llm_service_formats_context_and_tools(base_env):
+    from types import SimpleNamespace
+
+    from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
+    from pipecat.processors.aggregators.llm_context import LLMContext
+
+    from voice_agent.tools import knowledge_tool_schema
+
+    cfg = load_config({**base_env, "LLM_API": "responses", "LLM_MODEL": "grok-4.7"})
+    llm = build_llm(cfg, "Hệ thống")
+    captured = {}
+
+    async def fake_create(**kwargs):
+        captured.update(kwargs)
+
+        return SimpleNamespace(output_text="Xin chào")
+
+    llm._client = SimpleNamespace(responses=SimpleNamespace(create=fake_create))
+    ctx = LLMContext(
+        messages=[{"role": "user", "content": "Quán mở cửa mấy giờ?"}],
+        tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]),
+    )
+    answer = await llm.run_inference(ctx)
+    assert captured["model"] == "grok-4.7"
+    assert captured["tools"][0]["name"] == SEARCH_KNOWLEDGE
+    assert captured["input"][0]["role"] == "user"
+    assert answer == "Xin chào"

@@ -75,7 +75,7 @@ sequenceDiagram
 
 ## 1. Cài đặt (≈ 5 phút)
 
-Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenAI API key**.
+Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro và API key cho các provider đã chọn.
 
 macOS / Linux (bash):
 
@@ -127,6 +127,7 @@ Lệnh offline hữu ích (không cần mic, không gọi API):
 ```bash
 voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
+voice-agent latency logs/transcript-*.jsonl  # trung bình và p90 từ observer Người 3
 ```
 
 ## 3. Tuỳ chỉnh bằng `.env`

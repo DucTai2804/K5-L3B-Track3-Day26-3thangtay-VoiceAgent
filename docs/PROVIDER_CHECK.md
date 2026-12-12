@@ -1,5 +1,9 @@
 # Kiểm tra kết nối dịch vụ — 12/12/2026
 
+> Kết quả lịch sử phần dưới được thu trên KB mẫu trước khi ghép nhóm.
+> VinCoffee 16 mục/20 câu và observer latency đã được tích hợp sau đó; trạng thái mới,
+> kiểm tra 78 test và 3 lượt Grok/tool nằm tại `INTEGRATION_CHECK.md`.
+
 Đây là kiểm tra kỹ thuật, chưa thay thế đánh giá CP1/CP4/CP5 bằng micro.
 Không có API key trong tài liệu hoặc log kết quả được đưa vào Git.
 

@@ -8,6 +8,7 @@ import sys
 from argparse import Namespace
 
 from voice_agent.cli import count_todos
+from voice_agent.config import AgentConfig
 
 from .conftest import ROOT
 
@@ -43,18 +44,28 @@ def test_cli_output_survives_non_utf8_console(tmp_path):
     assert proc.returncode == 0
 
 
-def test_run_propagates_utf8_to_pipecat_child(base_env, monkeypatch):
+def test_check_reports_invalid_provider_as_config_error(monkeypatch, capsys):
     from voice_agent import cli
-    from voice_agent.config import load_config
 
-    monkeypatch.setattr(cli, "load_config", lambda: load_config(base_env))
-    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
-    child_env = {}
+    monkeypatch.setattr(cli, "load_config", lambda: AgentConfig(tts_provider="unsupported"))
 
-    def launch(command, env):
-        child_env.update(env)
+    assert cli.main(["check"]) == 1
+    assert "TTS_PROVIDER" in capsys.readouterr().out
+
+
+def test_run_forces_utf8_for_pipecat_child_process(monkeypatch):
+    from voice_agent import cli
+
+    captured = {}
+
+    def fake_call(command, *, env):
+        captured["env"] = env
         return 0
 
-    monkeypatch.setattr(cli.subprocess, "call", launch)
+    monkeypatch.setattr(
+        cli, "load_config", lambda: AgentConfig(api_keys={"openai": "sk-test-not-a-real-key"})
+    )
+    monkeypatch.setattr(cli.subprocess, "call", fake_call)
+
     assert cli.cmd_run(Namespace(host="localhost", port=7860)) == 0
-    assert child_env["PYTHONIOENCODING"] == "utf-8"
+    assert captured["env"]["PYTHONIOENCODING"] == "utf-8"

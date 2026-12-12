@@ -2,10 +2,10 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm): 3thangtay
-- Thành viên phụ trách phần Người 2: Nguyễn Gia Nam — 2A202603761.
+- Họ tên và MSSV (hoặc tên nhóm): Nhóm 3thangtay (Trưởng nhóm: Trần Trọng Đức Tài - 2A202603732)
+- Thành viên phụ trách Người 2: Nguyễn Gia Nam — 2A202603761.
 - Lớp (L3A / L3B): L3B
-- Domain đã chọn: trợ lý quán cà phê / trà sữa VinCoffee; KB domain chờ tích hợp từ Người 1.
+- Domain đã chọn: Trợ lý Quán Cà phê VinCoffee
 
 ## Video demo
 
@@ -16,20 +16,21 @@ Link video: <dán link Google Drive vào đây>
 
 ### Kịch bản quay — Người 2 phụ trách
 
-Trạng thái: chưa quay, chưa có link. Quay sau khi merge KB VinCoffee và cấu hình chốt.
+Trạng thái: KB VinCoffee và observer latency đã được ghép từ `main`; chưa quay, chưa có link.
 Không đọc đáp án tự nghĩ; dùng câu hỏi có thông tin thực sự trong `knowledge/faq.md`.
 
 Cấu hình chọn sau tuning: `vad-balanced`, VAD 0.6s, max tokens 300. Ba cấu hình đã
-được đo đủ năm câu bằng âm thanh tổng hợp; bảng số liệu tại `docs/tuning/RESULTS.md`.
+được đo đủ năm câu bằng âm thanh tổng hợp trên KB mẫu; bảng tại `docs/tuning/RESULTS.md`.
+Đã chuẩn bị bộ câu hỏi VinCoffee để đo lại; chưa có số đo domain mới.
 VieNeu trial đã hết quota 50 API/ngày tối 12/12; cần chờ reset 00:00 ngày 13/12/2026
 (giờ Việt Nam) hoặc quyền API hợp lệ khác trước khi quay để có âm thanh bot.
 
 | Thời gian dự kiến | Thao tác | Bằng chứng cần nghe/thấy |
 | --- | --- | --- |
 | 0:00–0:15 | Giới thiệu VinCoffee, bấm Connect | Bot Minh chào bằng tiếng Việt |
-| 0:15–0:40 | Hỏi một câu có trong KB, ví dụ giờ mở cửa nếu KB có | Bot trả lời đúng dữ liệu; âm thanh rõ |
+| 0:15–0:40 | Hỏi “Quán mở cửa và đóng cửa mấy giờ?” | Bot nói 7h–22h30; nếu nhắc giờ nhận ship phải đúng trước 22h |
 | 0:40–1:00 | Hỏi “Giá vàng hôm nay bao nhiêu?” | Bot từ chối vì ngoài tài liệu |
-| 1:00–1:30 | Hỏi câu trong KB có đáp án dài hơn, nói chen khi bot đang đọc | Bot dừng tiếng, nghe và phản hồi câu mới |
+| 1:00–1:30 | Hỏi “Quán có món gì bán chạy?”, khi bot đọc nói chen “Sinh viên được giảm giá không?” | Bot dừng tiếng và trả lời ưu đãi 15% thứ Ba/thứ Năm khi xuất trình thẻ SV |
 | 1:30–1:50 | Hiện cấu hình chốt/bảng tuning đã đo | Nêu một trade-off có số liệu thật |
 
 Trước quay: bật `ALLOW_INTERRUPTIONS=true`, dùng tai nghe, kiểm tra phần mềm quay thu được
@@ -43,6 +44,8 @@ Người 2 cập nhật link và kết quả demo tại mục này; Người 3 c
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| OpenAI Codex | Hỗ trợ Người 2 tích hợp gateway Grok Responses và VieNeu, viết tài liệu kiến trúc, profile và script benchmark, kiểm thử và phân tích transcript. Số đo tuning lấy từ các phiên API/WebRTC chạy thật. |
+| OpenAI Codex (Người 2) | Tích hợp Responses HTTP/VieNeu streaming, kiến trúc, benchmark WebRTC, số đo tuning thật và tài liệu bàn giao. |
+| ChatGPT / OpenAI Codex | Hỗ trợ triển khai Bài C (đo latency), viết unit test và cập nhật hướng dẫn sử dụng. |
+| Antigravity (Gemini) | Đề xuất phân công nhóm, hỗ trợ soạn khung `knowledge/faq.md` & `eval/questions.json`, viết adapter `vieneu` & `LLM_API=responses` kèm test, đối chiếu log thật điền `docs/EVALUATION.md` |
 
 Không dùng AI thì ghi "Không sử dụng".

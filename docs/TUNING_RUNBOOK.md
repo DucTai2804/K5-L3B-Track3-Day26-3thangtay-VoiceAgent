@@ -4,7 +4,8 @@
 
 Đã chuẩn bị kiến trúc theo source, bốn profile và bảng thu thập kết quả.
 Đã đo ba cấu hình × năm câu tổng hợp qua WebRTC, chọn `vad-balanced` (VAD 0.6s,
-300 token) cho KB hiện tại. Profile concise dừng sau một câu vì quota TTS; chưa hoàn
+300 token) cho KB mẫu trước đây. VinCoffee 16 mục đã được tích hợp; cần đo lại. Profile
+concise dừng sau một câu vì quota TTS; chưa hoàn
 thành bộ năm câu bằng micro hoặc video. Kết quả: `docs/tuning/RESULTS.md`.
 Môi trường kiểm tra ngày 12/12/2026 đã có `.venv` Python 3.12.16, Pipecat 1.18.0 và `.env`.
 Grok Responses HTTP, Deepgram và VieNeu đã xác thực; xem `docs/PROVIDER_CHECK.md`.
@@ -19,7 +20,7 @@ Cài Python 3.12, mở PowerShell mới tại repo rồi chạy:
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Nếu đã có `.env`, giữ lại file đó. Điền key trên máy; không dán key vào tài liệu.
@@ -53,7 +54,7 @@ khi kết thúc. Chạy từ PowerShell mới để tránh các biến provider/
 
 ## 3. Bộ câu hỏi cố định
 
-Vòng kiểm tra kỹ thuật ban đầu dùng đúng KB mẫu đang có:
+Vòng kiểm tra lịch sử trước đây dùng KB mẫu Voice Agent:
 
 1. Voice agent là cái gì vậy?
 2. STT dùng để làm gì?
@@ -61,9 +62,9 @@ Vòng kiểm tra kỹ thuật ban đầu dùng đúng KB mẫu đang có:
 4. Ngắt lời bot nghĩa là gì?
 5. Giá vàng hôm nay bao nhiêu? (ngoài phạm vi)
 
-Sau khi Người 1 bàn giao KB VinCoffee, chọn bốn câu có đáp án trong KB (ví dụ giờ mở cửa,
-menu, tùy chỉnh đồ uống, giao hàng **chỉ khi tài liệu có**) và một câu ngoài phạm vi.
-Ghi chính xác năm câu vào phiếu thí nghiệm; chạy lại toàn bộ bốn profile trên cùng KB.
+KB VinCoffee đã bàn giao. Bộ câu mới mặc định trong benchmark gồm giờ mở cửa, best-seller,
+ưu đãi sinh viên, đặt bàn nhóm và câu giá vàng ngoài phạm vi.
+Chạy lại toàn bộ bốn profile trên cùng KB mới khi có quota TTS.
 Không so trực tiếp số đo KB mẫu với KB VinCoffee. Không lấy thông tin quán từ suy đoán.
 
 ## 4. Chạy baseline và ba biến thể
@@ -93,9 +94,9 @@ không nhất thiết tăng đúng bằng chênh lệch `VAD_STOP_SECS`.
 ### Đo tự động bằng âm thanh tổng hợp
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/benchmark_voice.py
+.\.venv\Scripts\python.exe scripts/benchmark_voice.py --question-set vincoffee
 # Hoặc chỉ chạy lại một profile có lỗi:
-.\.venv\Scripts\python.exe scripts/benchmark_voice.py --profiles vad-balanced
+.\.venv\Scripts\python.exe scripts/benchmark_voice.py --question-set vincoffee --profiles vad-balanced
 ```
 
 Lệnh gọi API thật và tiêu thụ quota/credit. Năm câu được tổng hợp một lần bằng VieNeu,
@@ -113,7 +114,8 @@ Nếu bot lên tiếng trước cuối câu, ghi `cutoff=true`, không đổi la
 Manifest, từng lượt và log server nằm tại `logs/benchmark-<UTC timestamp>/`. Nếu API lỗi,
 script giữ các lượt đã hoàn tất và dừng; không điền số 0 cho lượt thiếu. `correct` để trống
 đến khi đối chiếu câu trả lời với KB. STT có thể tách câu hỏi và lời yêu cầu thành hai lượt;
-ghi lại hiện tượng này thay vì bỏ kết quả. Sau khi KB VinCoffee được bàn giao phải đo lại.
+ghi lại hiện tượng này thay vì bỏ kết quả. KB VinCoffee đã được bàn giao nên cần chạy
+vòng đo mới khi có quota; số đo lịch sử giữ riêng.
 
 ## 5. Thu thập bằng chứng thật
 

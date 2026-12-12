@@ -64,6 +64,12 @@ def test_cartesia_requires_uuid_voice(base_env):
         load_config(env).validate()
 
 
+def test_vieneu_tts_requires_its_api_key(base_env):
+    env = {**base_env, "TTS_PROVIDER": "vieneu", "TTS_VOICE": "dang-quan"}
+    with pytest.raises(ConfigError, match="VIENEU_API_KEY"):
+        load_config(env).validate()
+
+
 @pytest.mark.parametrize(("raw", "expected"), [("false", False), ("0", False), ("true", True)])
 def test_interruptions_flag(base_env, raw, expected):
     assert load_config({**base_env, "ALLOW_INTERRUPTIONS": raw}).allow_interruptions is expected
@@ -74,3 +80,13 @@ def test_summary_never_leaks_api_key(base_env):
     rendered = repr(cfg) + str(cfg.summary())
     assert base_env["OPENAI_API_KEY"] not in rendered
     assert mask_secret("sk-replace_me") == "<chưa đặt>"
+
+
+def test_vieneu_tts_requires_vieneu_key_and_defaults_voice(base_env):
+    with pytest.raises(ConfigError, match="VIENEU_API_KEY"):
+        load_config({**base_env, "TTS_PROVIDER": "vieneu"}).validate()
+
+    cfg = load_config({**base_env, "TTS_PROVIDER": "vieneu", "VIENEU_API_KEY": "vn_sk_test"})
+    cfg.validate()
+    assert cfg.model_for("tts") == "vieneu-v4"
+    assert cfg.tts_voice == "duyen-ha-my"

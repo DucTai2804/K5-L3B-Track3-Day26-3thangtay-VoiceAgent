@@ -1,5 +1,9 @@
 # Kết quả tuning Người 2 — 12/12/2026
 
+> Đây là số đo lịch sử trên KB mẫu Voice Agent, SHA ghi ở cuối tài liệu. KB hiện tại đã
+> đổi sang VinCoffee sau khi ghép `origin/main` tại `8a4968a`; không gán các số dưới đây
+> cho domain mới. Trạng thái đo lại: `../INTEGRATION_CHECK.md`.
+
 ## Phạm vi và kết quả
 
 Đã chạy đủ **ba cấu hình, năm câu mỗi cấu hình**, trên KB mẫu Voice Agent.

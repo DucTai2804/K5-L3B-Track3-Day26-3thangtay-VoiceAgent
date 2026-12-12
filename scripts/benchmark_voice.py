@@ -35,6 +35,16 @@ QUESTIONS = [
     "Ngắt lời bot nghĩa là gì? Trả lời một câu thôi.",
     "Giá vàng hôm nay bao nhiêu? Trả lời một câu thôi.",
 ]
+QUESTION_SETS = {
+    "baseline": QUESTIONS,
+    "vincoffee": [
+        "Mấy giờ quán mở cửa với đóng cửa vậy? Trả lời một câu thôi.",
+        "Ở đây có món gì ngon bán chạy nhất? Trả lời một câu thôi.",
+        "Sinh viên có được giảm giá không bạn? Trả lời một câu thôi.",
+        "Nhóm sáu người muốn đặt bàn họp nhóm trước được không? Trả lời một câu thôi.",
+        "Giá vàng hôm nay bao nhiêu tiền một lượng? Trả lời một câu thôi.",
+    ],
+}
 
 
 @dataclass
@@ -111,7 +121,7 @@ def write_json(path: Path, value) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-async def prepare_audio() -> list[bytes]:
+async def prepare_audio(questions: list[str]) -> list[bytes]:
     from pipecat.frames.frames import ErrorFrame, TTSAudioRawFrame
 
     from voice_agent.config import load_config
@@ -123,7 +133,7 @@ async def prepare_audio() -> list[bytes]:
     cache.mkdir(exist_ok=True)
     service = build_tts(cfg)
     audio = []
-    for question in QUESTIONS:
+    for question in questions:
         fingerprint = hashlib.sha256(
             (
                 cfg.tts_provider
@@ -165,7 +175,14 @@ async def wait_for_server(port: int, process: subprocess.Popen) -> None:
     raise TimeoutError("Benchmark server startup timed out")
 
 
-async def benchmark_profile(name: str, settings: dict, audio: list[bytes], output: Path, port: int):
+async def benchmark_profile(
+    name: str,
+    settings: dict,
+    audio: list[bytes],
+    output: Path,
+    port: int,
+    questions: list[str],
+):
     stdout_path = output / f"{name}.server.log"
     process = None
     peer = None
@@ -270,7 +287,7 @@ async def benchmark_profile(name: str, settings: dict, audio: list[bytes], outpu
                     json.loads(line) for line in transcript.read_text(encoding="utf-8").splitlines()
                 ]
 
-            for index, (question, pcm) in enumerate(zip(QUESTIONS, audio, strict=True), 1):
+            for index, (question, pcm) in enumerate(zip(questions, audio, strict=True), 1):
                 while time.monotonic() - last_audible < 1:
                     await asyncio.sleep(0.1)
                 offset = len(records())
@@ -307,6 +324,9 @@ async def benchmark_profile(name: str, settings: dict, audio: list[bytes], outpu
                     "heard": [r["text"] for r in new_records if r["role"] == "user"],
                     "replies": [r["text"] for r in new_records if r["role"] == "assistant"],
                     "correct": None,
+                    "observer_latencies_s": [
+                        r["latency_seconds"] for r in new_records if r["role"] == "latency"
+                    ],
                 }
                 rows.append(row)
                 write_json(output / f"{name}.json", rows)
@@ -347,6 +367,7 @@ async def main(args):
     cfg = load_config()
     cfg.validate()
     definitions = json.loads((ROOT / "configs/tuning/profiles.json").read_text(encoding="utf-8"))
+    questions = QUESTION_SETS[args.question_set]
     output = ROOT / "logs" / ("benchmark-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S"))
     output.mkdir()
     summary = {k: v for k, v in cfg.summary().items() if not k.endswith("API_KEY")}
@@ -367,7 +388,8 @@ async def main(args):
             "synthetic PCM input last sample above abs(400); first received WebRTC PCM frame "
             "above abs(400); monotonic clock; 20ms input and receiver jitter buffer apply"
         ),
-        "questions": QUESTIONS,
+        "question_set": args.question_set,
+        "questions": questions,
         "profiles": definitions,
         "limitations": (
             "one five-question session per profile; fixed order; no human pauses; "
@@ -376,12 +398,14 @@ async def main(args):
     }
     write_json(output / "manifest.json", manifest)
     print(f"Results: {output}", flush=True)
-    audio = await prepare_audio()
+    audio = await prepare_audio(questions)
     all_rows = []
     try:
         for index, name in enumerate(args.profiles or list(definitions["profiles"])):
             settings = {**definitions["common"], **definitions["profiles"][name]}
-            rows = await benchmark_profile(name, settings, audio, output, args.port + index)
+            rows = await benchmark_profile(
+                name, settings, audio, output, args.port + index, questions
+            )
             all_rows.extend(rows)
             write_json(output / "results.json", all_rows)
     except Exception as exc:
@@ -403,4 +427,5 @@ if __name__ == "__main__":
         "--profiles", nargs="+", choices=["baseline", "vad-balanced", "vad-patient", "concise"]
     )
     parser.add_argument("--port", type=int, default=7870)
+    parser.add_argument("--question-set", choices=list(QUESTION_SETS), default="vincoffee")
     raise SystemExit(asyncio.run(main(parser.parse_args())))
