@@ -2,9 +2,9 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm):
-- Lớp (L3A / L3B):
-- Domain đã chọn:
+- Họ tên và MSSV (hoặc tên nhóm): Nhóm 3thangtay (Trưởng nhóm: Trần Trọng Đức Tài - 2A202603732)
+- Lớp (L3A / L3B): L3B
+- Domain đã chọn: Trợ lý Quán Cà phê VinCoffee
 
 ## Video demo
 
@@ -17,6 +17,6 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| | |
+| Antigravity (Gemini) | Đề xuất phân công nhóm, hỗ trợ soạn khung `knowledge/faq.md` & `eval/questions.json`, viết adapter `vieneu` & `LLM_API=responses` kèm test, đối chiếu log thật điền `docs/EVALUATION.md` |
 
 Không dùng AI thì ghi "Không sử dụng".
