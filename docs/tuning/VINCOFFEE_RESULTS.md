@@ -85,3 +85,10 @@ Quay video màn hình có tiếng 1–2 phút trên app thật, gồm trả lờ
 lời; upload Drive và điền link trong `report/README.md`. Bảng đánh giá giọng nói 20 câu
 cũ của Người 1 dùng cấu hình trước tuning; cần xác nhận lại các câu dài nếu giới hạn
 150 token làm thiếu ý trong lần kiểm tra micro/video sau đó.
+
+## Cập nhật video sau bàn giao — 12/12/2026
+
+Gia Nam đã quay và upload `Video demo.mp4` (111,49 giây), link trực tiếp trong
+`report/README.md`. Đã xác nhận quyền bất kỳ ai có liên kết đều xem được; Drive còn
+xử lý video tại lúc kiểm tra. Chưa xác nhận nội dung/ngắt lời hoặc chất lượng hai nguồn
+tiếng; các mục “chưa quay/chưa upload” phía trên mô tả trạng thái trước cập nhật này.

@@ -74,3 +74,10 @@ không tái sử dụng số đo trên như kết quả của cấu hình khác.
 
 `submission-check` hiện chỉ còn thiếu link video. Không coi code/test xanh hoặc báo cáo
 không còn placeholder là bằng chứng đã có video. Tuning tổng hợp đã có bảng đo riêng.
+
+## Cập nhật video sau bàn giao — 12/12/2026
+
+Gia Nam đã quay và upload `Video demo.mp4` (111,49 giây), link trực tiếp trong
+`report/README.md`. Đã xác nhận quyền bất kỳ ai có liên kết đều xem được; Drive còn
+xử lý video tại lúc kiểm tra. Chưa xác nhận nội dung/ngắt lời hoặc chất lượng hai nguồn
+tiếng; các mục “chưa quay/chưa upload” phía trên mô tả trạng thái trước cập nhật này.

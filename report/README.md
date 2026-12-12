@@ -12,18 +12,24 @@
 Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài phạm vi bị từ chối, một lần ngắt lời bot.
 Đặt quyền *Bất kỳ ai có đường liên kết đều xem được*.
 
-Link video: <dán link Google Drive vào đây>
+Link video: https://drive.google.com/file/d/1RWT3x5NKGXZgGTcGipVIE4GN9utqguie/view
+
+Thư mục: https://drive.google.com/drive/folders/1oWUsEYbFr03ovvQHvA6v7IOeQF4Erw3G
 
 ### Kịch bản quay — Người 2 phụ trách
 
-Trạng thái: KB VinCoffee và observer latency đã được ghép từ `main`; chưa quay, chưa có link.
+Trạng thái: Gia Nam đã quay video ngày 12/12/2026, file `Video demo.mp4`.
+Kiểm tra metadata: dài 111,49 giây (1 phút 51 giây), hình 1920×1008, có track âm thanh AAC stereo.
+Đã kiểm tra file trên Drive và quyền bất kỳ ai có liên kết đều xem được. Tại thời điểm
+kiểm tra, Drive còn xử lý video nên chưa phát trực tiếp; chưa rà soát nội dung/độ rõ
+hai nguồn tiếng. Cần kiểm tra phát lại sau khi xử lý xong.
 Không đọc đáp án tự nghĩ; dùng câu hỏi có thông tin thực sự trong `knowledge/faq.md`.
 
 Cấu hình chọn sau tuning: `concise`, VAD 0.2s, max tokens 150. Đã đo đủ bốn
 cấu hình × năm câu VinCoffee bằng âm thanh tổng hợp qua WebRTC, mỗi cấu hình đúng 5/5.
 PCM client trung bình concise 5.396s; observer 5.113s. Chi tiết:
 `docs/tuning/VINCOFFEE_RESULTS.md`. Key VieNeu mới hoạt động trong cả vòng đo.
-Chưa quay video hoặc kiểm tra micro đủ bộ ở cấu hình mới.
+Đã quay video; chưa xác nhận kiểm tra micro đủ bộ 20 câu ở cấu hình mới.
 
 | Thời gian dự kiến | Thao tác | Bằng chứng cần nghe/thấy |
 | --- | --- | --- |

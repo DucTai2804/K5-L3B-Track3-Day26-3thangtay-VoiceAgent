@@ -49,5 +49,6 @@ mình, rồi tự viết.
   không thay latency hội thoại bằng tổng TTFB; ảnh hưởng của VAD đến phân đoạn lượt nói;
   cách kiểm chứng grounding qua tool; xử lý đúng sample rate và giới hạn quota dịch vụ.
 - Trạng thái còn lại: đã nhận KB VinCoffee/observer từ `main`, thay key VieNeu và hoàn tất
-  20/20 lượt tuning; còn quay/upload video và xác nhận trải nghiệm micro ở cấu hình mới. Đã kiểm tra retrieval VinCoffee 20/20 và ba lượt Grok/tool bằng API thật.
-  Không khai báo đã hoàn thành đánh giá micro đầy đủ hoặc video.
+  20/20 lượt tuning; đã quay/upload video 111,49 giây, link tại `report/README.md`;
+  còn kiểm tra phát lại Drive và xác nhận nội dung demo/ngắt lời. Đã kiểm tra retrieval VinCoffee 20/20 và ba lượt Grok/tool bằng API thật.
+  Chưa khai báo đã hoàn thành đánh giá micro đầy đủ hoặc xác minh nội dung video.

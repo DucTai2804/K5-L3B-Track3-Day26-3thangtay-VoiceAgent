@@ -61,3 +61,10 @@ do observer Người 3 ghi. Hai số có mốc đo khác nhau, không thay thế
 `submission-check` hiện chỉ báo thiếu link video Google Drive. Điều này không tự chứng minh
 đã đủ bằng chứng tuning VinCoffee hoặc video barge-in. Chưa tạo video, chưa upload và
 không điền link giả. Kịch bản có đáp án đối chiếu KB đã cập nhật trong `report/README.md`.
+
+## Cập nhật video sau bàn giao — 12/12/2026
+
+Gia Nam đã quay và upload `Video demo.mp4` (111,49 giây), link trực tiếp trong
+`report/README.md`. Đã xác nhận quyền bất kỳ ai có liên kết đều xem được; Drive còn
+xử lý video tại lúc kiểm tra. Chưa xác nhận nội dung/ngắt lời hoặc chất lượng hai nguồn
+tiếng; các mục “chưa quay/chưa upload” phía trên mô tả trạng thái trước cập nhật này.
