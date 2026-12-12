@@ -107,7 +107,7 @@ Kiểm tra:
 
 ```bash
 pytest -q                     # offline
-voice-agent check --online    # validate .env + gọi thử API xác nhận key (không tốn token)
+voice-agent check --online    # validate .env + thử key (Responses có thể tính phí token)
 ```
 
 ## 2. Chạy (≈ 1 phút)
@@ -135,9 +135,9 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | --- | --- | --- |
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
 | Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
-| LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
+| LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_API` (`chat_completions`/`responses`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI; gateway Grok đang dùng cần Responses HTTP |
 | STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
-| TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
+| TTS | `TTS_PROVIDER` (`openai`/`cartesia`/`vieneu`), `TTS_BASE_URL`, `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | VieNeu dùng `VIENEU_API_KEY` riêng và ID giọng V4 |
 | Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
 
 Cách chỉnh từng tham số và trade-off: [`docs/02-tuning.md`](docs/02-tuning.md).

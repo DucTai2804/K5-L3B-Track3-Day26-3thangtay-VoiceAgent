@@ -53,6 +53,18 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
         max_tokens=cfg.llm_max_tokens,
     )
     if cfg.llm_provider == "openai":
+        if cfg.llm_api == "responses":
+            from pipecat.services.openai.responses.llm import OpenAIResponsesHttpLLMService
+
+            return OpenAIResponsesHttpLLMService(
+                **_drop_empty(api_key=cfg.api_key("openai"), base_url=cfg.llm_base_url),
+                settings=OpenAIResponsesHttpLLMService.Settings(
+                    model=cfg.model_for("llm"),
+                    system_instruction=system_instruction,
+                    temperature=cfg.llm_temperature,
+                    max_completion_tokens=cfg.llm_max_tokens,
+                ),
+            )
         from pipecat.services.openai.llm import OpenAILLMService
 
         return OpenAILLMService(
@@ -71,6 +83,17 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
 
 def build_tts(cfg: AgentConfig):
     model = cfg.model_for("tts")
+    if cfg.tts_provider == "vieneu":
+        from .vieneu import VieNeuTTSService
+
+        return VieNeuTTSService(
+            api_key=cfg.api_key("vieneu"),
+            base_url=cfg.tts_base_url,
+            model=model,
+            voice=cfg.tts_voice,
+            speed=cfg.tts_speed,
+            instructions=cfg.tts_instructions,
+        )
     if cfg.tts_provider == "openai":
         from pipecat.services.openai.tts import OpenAIRealtimeTTSService
 

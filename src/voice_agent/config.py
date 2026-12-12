@@ -14,7 +14,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 LLM_PROVIDERS = ("openai", "anthropic")
 STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+TTS_PROVIDERS = ("openai", "cartesia", "vieneu")
+LLM_APIS = ("chat_completions", "responses")
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
@@ -22,6 +23,7 @@ API_KEY_ENV = {
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
+    "vieneu": "VIENEU_API_KEY",
 }
 
 DEFAULT_MODELS = {
@@ -31,6 +33,7 @@ DEFAULT_MODELS = {
     ("stt", "deepgram"): "nova-3",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
+    ("tts", "vieneu"): "vieneu-v4",
 }
 
 PLACEHOLDER_KEYS = {"", "sk-replace_me", "replace_me"}
@@ -54,6 +57,7 @@ class AgentConfig:
     llm_provider: str = "openai"
     llm_model: str = ""
     llm_base_url: str = ""
+    llm_api: str = "chat_completions"
     llm_temperature: float = 0.3
     llm_max_tokens: int = 300
 
@@ -61,6 +65,7 @@ class AgentConfig:
     stt_model: str = ""
 
     tts_provider: str = "openai"
+    tts_base_url: str = "https://api.vieneu.io/api/v1"
     tts_model: str = ""
     tts_voice: str = "marin"
     tts_speed: float = 1.0
@@ -91,6 +96,9 @@ class AgentConfig:
         _check_choice(errors, "LLM_PROVIDER", self.llm_provider, LLM_PROVIDERS)
         _check_choice(errors, "STT_PROVIDER", self.stt_provider, STT_PROVIDERS)
         _check_choice(errors, "TTS_PROVIDER", self.tts_provider, TTS_PROVIDERS)
+        _check_choice(errors, "LLM_API", self.llm_api, LLM_APIS)
+        if self.llm_api == "responses" and self.llm_provider != "openai":
+            errors.append("LLM_API=responses yêu cầu LLM_PROVIDER=openai")
         _check_range(errors, "LLM_TEMPERATURE", self.llm_temperature, 0.0, 2.0)
         _check_range(errors, "LLM_MAX_TOKENS", self.llm_max_tokens, 16, 4096)
         _check_range(errors, "TTS_SPEED", self.tts_speed, 0.25, 1.5)
@@ -105,6 +113,11 @@ class AgentConfig:
             errors.append(f"KNOWLEDGE_PATH không tồn tại: {self.knowledge_path}")
         if self.tts_provider == "cartesia" and not _looks_like_uuid(self.tts_voice):
             errors.append("TTS_VOICE với cartesia phải là voice id dạng UUID")
+        if self.tts_provider == "vieneu":
+            if not self.tts_voice.strip():
+                errors.append("TTS_VOICE với vieneu không được để trống")
+            if not self.tts_base_url.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+                errors.append("TTS_BASE_URL phải dùng HTTPS hoặc localhost")
 
         for provider in sorted(self.required_providers()):
             env_name = API_KEY_ENV.get(provider)
@@ -122,6 +135,7 @@ class AgentConfig:
             "llm": f"{self.llm_provider}:{self.model_for('llm') or 'default'}"
             + (f" @ {self.llm_base_url}" if self.llm_base_url else ""),
             "llm params": f"temperature={self.llm_temperature}, max_tokens={self.llm_max_tokens}",
+            "llm api": self.llm_api,
             "stt": f"{self.stt_provider}:{self.model_for('stt') or 'default'}",
             "tts": f"{self.tts_provider}:{self.model_for('tts') or 'default'} "
             f"voice={self.tts_voice} speed={self.tts_speed}",
@@ -162,11 +176,13 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),
+        llm_api=get("LLM_API", "chat_completions").lower() or "chat_completions",
         llm_temperature=_parse(errors, "LLM_TEMPERATURE", get("LLM_TEMPERATURE", "0.3"), float),
         llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
         tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
+        tts_base_url=get("TTS_BASE_URL", "https://api.vieneu.io/api/v1"),
         tts_model=get("TTS_MODEL"),
         tts_voice=get("TTS_VOICE", "marin"),
         tts_speed=_parse(errors, "TTS_SPEED", get("TTS_SPEED", "1.0"), float),

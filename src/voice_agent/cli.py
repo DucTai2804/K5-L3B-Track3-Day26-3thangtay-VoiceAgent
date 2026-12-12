@@ -53,7 +53,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def ping_provider(cfg, provider: str) -> tuple[bool, str]:
-    """Gọi một API rẻ (liệt kê model) để xác nhận key dùng được. Không tốn token."""
+    """Kiểm tra xác thực. Responses gọi thử ngắn, có thể tính phí token."""
     import httpx
 
     key = cfg.api_key(provider)
@@ -76,10 +76,23 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             "https://api.cartesia.ai/voices",
             {"X-API-Key": key, "Cartesia-Version": "2025-04-16"},
         ),
+        "vieneu": (
+            cfg.tts_base_url.rstrip("/") + "/audio/voices?engine=v4",
+            {"Authorization": f"Bearer {key}"},
+        ),
     }
     url, headers = requests[provider]
     try:
-        status = httpx.get(url, headers=headers, timeout=15).status_code
+        if provider == "openai" and cfg.llm_api == "responses":
+            url = (cfg.llm_base_url or "https://api.openai.com/v1").rstrip("/") + "/responses"
+            status = httpx.post(
+                url,
+                headers=headers,
+                json={"model": cfg.model_for("llm"), "input": "Say OK.", "max_output_tokens": 16},
+                timeout=30,
+            ).status_code
+        else:
+            status = httpx.get(url, headers=headers, timeout=15).status_code
     except httpx.HTTPError as exc:
         return False, f"không kết nối được ({exc.__class__.__name__})"
     if status == 200:
@@ -126,7 +139,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 1
     cmd = [sys.executable, "-m", "voice_agent.bot", "--host", args.host, "--port", str(args.port)]
     print(f"→ Mở trình duyệt: http://localhost:{args.port}/client  (Ctrl+C để dừng)")
-    return subprocess.call(cmd, env=os.environ.copy())
+    child_env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    return subprocess.call(cmd, env=child_env)
 
 
 def has_video_link(text: str) -> bool:
@@ -203,7 +217,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     check = sub.add_parser("check", help="Kiểm tra .env, API key, knowledge base")
-    check.add_argument("--online", action="store_true", help="Gọi thử API để xác nhận key")
+    check.add_argument(
+        "--online", action="store_true",
+        help="Gọi thử API xác nhận key (Responses có thể tính phí token)",
+    )
     check.set_defaults(func=cmd_check)
 
     ask = sub.add_parser("ask", help="Thử tool search_knowledge bằng text (offline)")
