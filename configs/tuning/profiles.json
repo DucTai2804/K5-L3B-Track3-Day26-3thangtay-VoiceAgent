@@ -1,0 +1,22 @@
+{
+  "common": {
+    "AGENT_NAME": "Minh",
+    "AGENT_LANGUAGE": "vi",
+    "AGENT_PERSONA": "Nhân viên tư vấn thân thiện, nói ngắn gọn, tự nhiên bằng tiếng Việt của quán VinCoffee.",
+    "AGENT_GREETING": "Xin chào, mình là Minh từ VinCoffee. Mình có thể giúp gì cho bạn hôm nay?",
+    "KB_TOP_K": "3",
+    "KB_MIN_SCORE": "0.2",
+    "LLM_TEMPERATURE": "0.3",
+    "LLM_MAX_TOKENS": "300",
+    "TTS_SPEED": "1.0",
+    "VAD_STOP_SECS": "0.2",
+    "VAD_CONFIDENCE": "0.7",
+    "ALLOW_INTERRUPTIONS": "true"
+  },
+  "profiles": {
+    "baseline": {},
+    "vad-balanced": { "VAD_STOP_SECS": "0.6" },
+    "vad-patient": { "VAD_STOP_SECS": "1.0" },
+    "concise": { "LLM_MAX_TOKENS": "150" }
+  }
+}

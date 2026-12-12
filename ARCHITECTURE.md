@@ -1,62 +1,165 @@
-# Voice Agent Architecture Record
+# VinCoffee — Architecture & Tuning Record
 
-Team cập nhật tài liệu này cùng source. Ghi quyết định kiểm chứng được (số liệu, file, lệnh),
-không ghi API key. `voice-agent submission-check` fail nếu còn chữ `TODO`.
-
-> 👀 Xem bài mẫu đã điền đầy đủ, có sơ đồ và biểu đồ: [`ARCHITECTURE.example.md`](docs/examples/ARCHITECTURE.example.md)
+> Phạm vi Người 2: baseline, tuning, kiến trúc và video demo.
+> Tài liệu mô tả source tại commit nền `be38cfc` và thay đổi trên nhánh Người 2.
+> Đã đo ba cấu hình × năm câu bằng âm thanh tổng hợp qua WebRTC/API thật.
+> Cấu hình thứ tư dừng vì quota VieNeu; chưa đo đủ bộ bằng micro hay quay video.
 
 ## 1. System overview
 
-Mô tả luồng từ âm thanh người dùng đến âm thanh trả lời, gồm transport, VAD, STT, LLM, tool,
-TTS và nơi ghi transcript. Sửa sơ đồ nếu bạn thay đổi pipeline.
+VinCoffee là trợ lý hỏi đáp bằng tiếng Việt dành cho khách quán cà phê/trà sữa.
+Agent tên Minh, tư vấn ngắn gọn, thân thiện. Phạm vi trả lời do `knowledge/faq.md`
+quyết định; chỉ giới thiệu menu, giá, giờ mở cửa, dịch vụ khi KB thực sự có thông tin.
+Hiện KB vẫn là mẫu Voice Agent 10 mục, chờ Người 1 thay bằng tài liệu VinCoffee ít nhất 15 mục.
 
-```text
-Mic ─► WebRTC ─► VAD ─► STT ─► LLM ◄──► search_knowledge
-                                │
-Loa ◄── WebRTC ◄──────── TTS ◄──┘
+```mermaid
+flowchart LR
+    Mic[Micro trình duyệt] --> RTC[SmallWebRTC input]
+    RTC --> STT[STT]
+    STT --> User[User context aggregator + Silero VAD / turn detection]
+    User --> LLM[LLM]
+    LLM <-->|search_knowledge| KB[knowledge/faq.md]
+    LLM --> TTS[TTS streaming]
+    TTS --> Out[WebRTC output]
+    Out --> Speaker[Loa / tai nghe]
+    Out --> Assistant[Assistant context aggregator]
+    User -. on_user_turn_stopped .-> Log[logs/transcript-session.jsonl]
+    Assistant -. on_assistant_turn_stopped .-> Log
 ```
 
-TODO: domain đã chọn, người dùng mục tiêu, phạm vi câu hỏi agent được trả lời.
+`src/voice_agent/bot.py` ghép transport, STT, user aggregator, LLM, TTS, output và
+assistant aggregator theo thứ tự này. VAD được gắn vào user aggregator, không phải
+processor độc lập đặt trước STT trong danh sách pipeline. `LLMContext` giữ lịch sử
+và khai báo tool. Khi client sẵn sàng, bot đọc greeting; khi client ngắt kết nối,
+runner hủy phiên. UI mặc định ở `http://localhost:7860/client`.
 
-## 2. Thành phần và cấu hình chốt
+## 2. Thành phần và cấu hình chọn cho KB hiện tại
 
-| Thành phần | Provider / model | Tham số chính | Lý do chọn |
+Provider/model lấy từ `.env`; cần giữ cố định trong một vòng so sánh bốn profile.
+Bảng dưới ghi bộ dịch vụ đã xác thực bằng API thật ngày 12/12/2026.
+Baseline của đề dùng OpenAI; các thí nghiệm nhóm dùng bộ dịch vụ dưới đây cố định.
+
+| Thành phần | Cấu hình dịch vụ hiện tại | Tham số chung | Cơ sở lựa chọn / trạng thái |
 | --- | --- | --- | --- |
-| STT | TODO | TODO | TODO |
-| LLM | TODO | TODO | TODO |
-| TTS | TODO | TODO | TODO |
-| VAD / turn-taking | TODO | TODO | TODO |
-| Knowledge base | TODO (số mục, nguồn) | `KB_TOP_K`, `KB_MIN_SCORE` | TODO |
+| STT | Deepgram / `nova-3` | `AGENT_LANGUAGE=vi` | Đã nhận dạng được tiếng Việt từ âm thanh tổng hợp |
+| LLM | Gateway `1gw.gwai.cloud` / tên model `grok-4.7` do bên bán cung cấp | `LLM_API=responses`, temperature 0.3, max tokens 300 | Responses HTTP hoạt động; Chat Completions bị gateway trả 403. Chưa kiểm chứng được model phía sau gateway |
+| TTS | VieNeu Cloud / `vieneu-v4` | voice `dang-quan`, speed 1.0, PCM mono 24 kHz | Adapter `vieneu.py` đã tạo âm thanh từ câu trả lời streaming |
+| VAD / turn-taking | Silero + cơ chế user turn của Pipecat | stop 0.6s, confidence 0.7, interruptions true | Chọn `vad-balanced` sau so sánh với 0.2s và 1.0s; chi tiết mục 4 |
+| Knowledge | Markdown + retrieval từ khóa/IDF | top-k 3, min-score 0.2 | Không cần embedding; KB VinCoffee do Người 1 bàn giao |
+| Transport / logs | SmallWebRTC / JSONL | port 7860 | Transcript lưu văn bản, metrics service in terminal |
+
+Persona chung: “Nhân viên tư vấn thân thiện, nói ngắn gọn, tự nhiên bằng tiếng Việt
+của quán VinCoffee.” Greeting: “Xin chào, mình là Minh từ VinCoffee. Mình có thể giúp
+gì cho bạn hôm nay?” Các profile ở `configs/tuning/profiles.json`.
+
+`services.py` còn hỗ trợ OpenAI, Anthropic LLM và Cartesia TTS. `LLM_BASE_URL`
+chỉ tác động LLM tương thích OpenAI; key đặt trong `OPENAI_API_KEY` khi dùng adapter này.
+Không đưa key hoặc URL có thông tin xác thực vào báo cáo. Profile không chứa provider,
+model hoặc key nên dùng được với bộ dịch vụ đã chọn trong `.env`.
+
+`LLM_API=responses` chọn `OpenAIResponsesHttpLLMService`, không dùng WebSocket OpenAI.
+`VIENEU_API_KEY` và `TTS_BASE_URL` độc lập với key/URL Grok. Người dùng đã cho phép gửi
+đoạn KB truy xuất tới gateway Grok và câu trả lời tới VieNeu để kiểm tra.
+
+Cấu hình chọn: `vad-balanced`, VAD 0.6s và max tokens 300. Các giá trị còn lại giữ như
+trong bảng; chưa thử tổ hợp VAD 0.6s + 150 token. Chọn lại nếu KB VinCoffee làm thay đổi
+độ đúng hoặc cách ngắt lượt; đây chưa phải kết luận tối ưu cho mọi domain.
 
 ## 3. Grounding và an toàn
 
-TODO: system prompt bắt buộc điều gì; khi nào gọi tool; xử lý `found=false`; cách tránh
-LLM trả lời ngoài tài liệu; thông tin nào không ghi vào log.
+`prompts.py` yêu cầu gọi `search_knowledge` trước mọi câu hỏi kiến thức và chỉ dùng
+thông tin tool trả về. Với `found=false`, bot xin lỗi vì chưa có thông tin trong tài liệu
+rồi gợi ý chủ đề khác. Chào hỏi/cảm ơn/tạm biệt không bắt buộc gọi tool; câu mơ hồ cần hỏi lại.
+Câu trả lời tối đa ba câu ngắn, tránh Markdown, emoji, bảng vì sẽ được đọc thành tiếng.
+
+`knowledge.py` chuẩn hóa chữ thường và dấu tiếng Việt, tách unigram/bigram, dùng IDF;
+khớp heading có trọng số 1.0, phần trả lời 0.6. Tool trả tối đa `KB_TOP_K` kết quả
+vượt `KB_MIN_SCORE`. Truy vấn rỗng trả `found=false`. Ngưỡng 0.2 chỉ là baseline;
+Người 1 cần kiểm tra với bộ eval mới, đặc biệt câu ngoài phạm vi.
+
+Grounding hiện được yêu cầu bằng prompt, chưa có lớp cưỡng chế hay kiểm chứng tự động
+đối với mọi phát biểu của LLM. Retrieval accuracy offline không chứng minh STT, TTS
+và câu trả lời end-to-end đều đúng; cần đánh giá bằng giọng nói riêng.
+
+`TranscriptLogger` ghi timestamp, session, role, text và cờ như `interrupted`/`greeting`;
+không ghi audio hoặc API key. Văn bản câu hỏi vẫn có thể chứa thông tin cá nhân, nên chỉ
+trích đoạn đã làm sạch vào báo cáo. Giữ `.env`, log thô và video ngoài Git.
 
 ## 4. Thí nghiệm tuning
 
-Đo latency = từ lúc ngừng nói đến lúc nghe tiếng đầu tiên của bot (bấm giờ hoặc đọc TTFB
-trong log). Mỗi cấu hình hỏi cùng ≥ 5 câu.
+### Phương pháp
 
-| # | Thay đổi so với baseline | Latency TB (s) | Số lần bị cắt lời | Đúng / tổng | Nhận xét |
-| --- | --- | ---: | ---: | ---: | --- |
-| 0 | Baseline (`.env.example`) | TODO | TODO | TODO | TODO |
-| 1 | TODO | TODO | TODO | TODO | TODO |
-| 2 | TODO | TODO | TODO | TODO | TODO |
-| 3 | TODO | TODO | TODO | TODO | TODO |
+Chạy baseline và ba biến thể, cùng năm câu, cùng thứ tự và cùng KB/provider/model.
+Âm thanh câu hỏi tổng hợp một lần rồi dùng lại. Mỗi profile dùng một phiên mới;
+lời chào không tính vào bảng. Ba profile hoàn tất đủ năm câu; profile concise bị quota
+ở câu 2. Kết quả chi tiết và giới hạn phép đo: `docs/tuning/RESULTS.md`.
 
-Kết luận cấu hình chốt và trade-off: TODO
+Định nghĩa mục tiêu E2E là từ lúc người dùng ngừng nói đến âm thanh đầu tiên nghe được.
+Trong phép thử này, dùng đại diện đo được: mẫu PCM đầu vào cuối có biên độ tuyệt đối
+>400 đến frame PCM đầu tiên nhận ở client aiortc vượt cùng ngưỡng, theo đồng hồ monotonic.
+Frame input 20ms; có jitter buffer/giải mã, không đo loa vật lý. TTFB service không thay
+thế số đo này và không được cộng máy móc. Micro thật cần đo riêng khi hoàn thiện demo.
+
+| Profile | Thay đổi so với baseline | Latency TB (s) | Lượt đo hợp lệ | Số lần bị cắt lời | Đúng / tổng | Nhận xét |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline | VAD 0.2s, max tokens 300 | 7.081 | 5 | 0 | 5/5 | Cả 5 câu bị tách thành nhiều lượt |
+| vad-balanced | Chỉ VAD 0.6s | 6.315 | 5 | 0 | 5/5 | Không tách đôi câu; cấu hình chọn |
+| vad-patient | Chỉ VAD 1.0s | 6.197 | 5 | 0 | 5/5 | Không tách đôi câu; trung bình gần 0.6s |
+| concise | Chỉ max tokens 150 | 7.730, chỉ 1 lượt | 1 | 0 ở lượt hoàn tất | 1/1; chưa đủ | Câu 2 TTS 429; câu 3–5 chưa chạy |
+
+Trung bình = tổng latency của lượt hợp lệ / số lượt hợp lệ. Báo riêng lượt lỗi API,
+không thay latency thiếu bằng 0 hoặc bỏ lượt chậm mà không giải thích.
+
+Quan sát baseline: 4/4 câu trong phạm vi đúng và từ chối đúng 1/1 câu giá vàng;
+không phát hiện bot lên tiếng trước cuối câu trong năm câu tổng hợp. STT có lỗi từ tiếng
+Anh nhưng model vẫn lấy đúng mục; cả năm câu bị chia thành lượt câu hỏi và lượt yêu cầu
+trả lời ngắn. Micro thật đã hoạt động theo xác nhận người dùng, nhưng chưa có số đo tiếng
+vọng hoặc đủ bộ năm câu nói thật; không gộp bằng chứng này với benchmark tổng hợp.
+
+Chọn VAD 0.6s, giữ 300 token: không tách đôi câu trong bộ thử và trung bình thấp hơn
+baseline khoảng 10,8%. Trung vị lại tăng từ 5.921s lên 6.045s; không khẳng định mọi câu
+đều nhanh hơn. VAD 1.0s chỉ thấp hơn 0.118s về trung bình, không thêm lợi ích phân đoạn
+trong bộ thử này, nên chọn mức chờ vừa phải 0.6s. Một lần chạy mỗi câu, thứ tự cố định
+và cache/mạng/provider biến động chưa đủ để chứng minh quan hệ nhân quả hoặc tối ưu chung.
+
+Sau merge KB VinCoffee/tính năng Người 3, cần đo lại cùng năm câu domain mới, ghi hash
+KB và bàn giao số đo cho Người 1. Ba cấu hình đầy đủ đáp ứng số lượng tối thiểu trong đề;
+kế hoạch bốn profile còn concise chưa hoàn tất vì quota trial.
 
 ## 5. Failure policy
 
-| Tình huống | Hành vi mong muốn | Đã kiểm tra? |
+| Tình huống | Source hiện tại và cách xử lý khi đánh giá | Bằng chứng |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | TODO |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | TODO |
-| Người dùng ngắt lời | TODO | TODO |
-| Provider lỗi 401/429/timeout | TODO | TODO |
-| Người dùng im lặng lâu | TODO | TODO |
+| Ngoài tài liệu | Bot từ chối câu giá vàng và các câu quán chưa có trong KB | Transcript micro `7c79934c`, `f0934015`; trích đoạn tại `docs/PROVIDER_CHECK.md` |
+| STT sai / câu mơ hồ | Prompt yêu cầu hỏi lại; lỗi từ tiếng Anh trong benchmark vẫn được sửa theo ngữ cảnh | Đã thấy STT sai từ; chưa thử có hệ thống câu mơ hồ |
+| Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`; người dùng xác nhận thử xong sau hướng dẫn | Chưa có video hoặc bằng chứng thời gian dừng âm thanh để chấm barge-in |
+| Không cho ngắt lời | `false` gắn `AlwaysUserMuteStrategy`; không dùng cho video có yêu cầu barge-in | Chưa thử trực tiếp; giữ true trong cả bốn profile |
+| Thiếu key / sai cấu hình | `AgentConfig.validate()` báo lỗi trước khi chạy pipeline | Unit test pass; cấu hình thực tế và xác thực API đều pass |
+| 401/429/timeout trong phiên | VieNeu 429 phát ErrorFrame, không có tiếng trả lời; không có fallback riêng. Khi quota ngày hết phải chờ reset hoặc dùng quyền API hợp lệ | Đã gặp quota trial 50 API/ngày lúc khoảng 18:12 ngày 12/12; reset 00:00 ngày 13/12/2026, giờ Việt Nam. 401/timeout chưa thử chủ động |
+| Im lặng lâu | Chưa có xử lý idle riêng trong `bot.py`; bài D thuộc Người 3 nếu nhóm chọn | Chưa triển khai trong phạm vi Người 2 |
+| Tiếng vọng / bot tự ngắt | Dùng tai nghe, kiểm tra micro; điều chỉnh confidence nếu cần và đo riêng | Chưa có phép đo tiếng vọng; benchmark không dùng micro/loa vật lý |
 
-## 6. Reproducibility
+## 6. Reproducibility và bàn giao
 
-TODO: phiên bản Python, `pipecat-ai`, model, lệnh chạy, phần cứng/mạng khi đo latency.
+- Nhánh Người 2: `feat/vincoffee-tuning-architecture`, nền `be38cfc`.
+- Python thực tế 3.12.16, Pipecat 1.18.0 trên Windows; `.venv` đã được cài và kiểm tra.
+  Dependency khai báo `pipecat-ai>=1.18,<2`; phải ghi lại phiên bản nếu đổi máy trước đo.
+- Chạy `.\scripts\Start-Tuning.ps1 -Profile baseline` và lần lượt ba profile còn lại.
+  Script giữ `.env`, áp dụng các tham số chung và một biến thể qua process environment;
+  lưu manifest đã giới hạn trường ở `logs/tuning-*/manifest.json`.
+- Benchmark bắt đầu 18:06 ngày 12/12/2026 (GMT+7), Windows 11 build 26300; CPU Intel64
+  Family 6 Model 140 Stepping 1, 8 luồng; Python 3.12.16, Pipecat 1.18.0. Không đo RAM,
+  băng thông/ISP hoặc micro/tai nghe; đầu vào tổng hợp, WebRTC local và API Internet.
+- KB SHA256: `86483ea3ff0dfef2559960d96c37bda50c3f9090a4bdeea65ad2afac27901141`.
+  Git nền đầy đủ: `be38cfc4901bca15b9bd3ad9a0d1d16305b1f93d`, working tree dirty của
+  nhánh Người 2. Số đo và manifest cục bộ: `logs/benchmark-20261212-110605/`;
+  CSV tổng hợp được lưu tại `docs/tuning/measurements.csv`.
+- Lệnh kiểm tra: `ruff check .`, `pytest -q`, `voice-agent eval`, `voice-agent submission-check`.
+- Người 2 điền phần video trong `report/README.md`; đã khai báo phần Codex hỗ trợ Người 2,
+  Người 3 bổ sung khai báo công cụ của các thành viên khác nếu có.
+  Kịch bản demo có sẵn trong báo cáo; video và link xem công khai chưa thực hiện.
+
+Kết quả kiểm tra kết nối và giới hạn bằng chứng: `docs/PROVIDER_CHECK.md`.
+
+Tài liệu kiến trúc đã ghi số đo và giới hạn bằng chứng; toàn bộ bài chưa sẵn sàng nộp
+khi thiếu KB/eval domain, đánh giá bằng giọng nói đủ bộ, hồ sơ nhóm và video.
