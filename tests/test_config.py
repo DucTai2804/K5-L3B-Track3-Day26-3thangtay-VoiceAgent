@@ -64,6 +64,12 @@ def test_cartesia_requires_uuid_voice(base_env):
         load_config(env).validate()
 
 
+def test_vieneu_tts_requires_its_api_key(base_env):
+    env = {**base_env, "TTS_PROVIDER": "vieneu", "TTS_VOICE": "dang-quan"}
+    with pytest.raises(ConfigError, match="VIENEU_API_KEY"):
+        load_config(env).validate()
+
+
 @pytest.mark.parametrize(("raw", "expected"), [("false", False), ("0", False), ("true", True)])
 def test_interruptions_flag(base_env, raw, expected):
     assert load_config({**base_env, "ALLOW_INTERRUPTIONS": raw}).allow_interruptions is expected

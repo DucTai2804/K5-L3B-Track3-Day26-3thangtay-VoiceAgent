@@ -11,12 +11,18 @@ Lớp (L3A / L3B): L3B
 | --- | --- | --- | --- | --- |
 | 1 | Trần Trọng Đức Tài | 2A202603732 | Trưởng nhóm | Knowledge base VinCoffee, bộ eval, tích hợp VieNeu/Responses API, đánh giá E2E giọng nói |
 | 2 | | | Thành viên | |
-| 3 | | | Thành viên | |
+| 3 | ThieuTheNgoc | 2A202603788 | Advanced, Code & CI | Đo latency tự động, unit test, chất lượng repo/CI |
 
 ## Phần cá nhân
 
 Mỗi thành viên tạo một mục riêng, đổi tiêu đề `HoVaTen-MSSV` thành họ tên không dấu và MSSV của
 mình, rồi tự viết.
+
+## ThieuTheNgoc-2A202603788
+
+- Phần việc đã làm: Triển khai Bài C đo latency tự động; thêm unit test, cập nhật hướng dẫn dùng lệnh latency và khai báo AI. Key VieNeu được xác nhận hợp lệ; một lượt TTS thử nghiệm trả audio với TTFB 5.372 giây. Chưa có mẫu latency end-to-end vì gói VieNeu trả HTTP 429 khi chạy phiên voice.
+- Commit / file chính: Nhánh `feat/advanced-ci`; `src/voice_agent/bot.py`, `src/voice_agent/latency.py`, `src/voice_agent/cli.py`, `tests/test_latency.py`.
+- Điều học được: Cách dùng Pipecat observer theo dõi lượt nói, ghi latency vào transcript JSONL và tổng hợp trung bình/p90; cần phân biệt TTFB riêng TTS với độ trễ toàn lượt.
 
 ## TranTrongDucTai-2A202603732
 

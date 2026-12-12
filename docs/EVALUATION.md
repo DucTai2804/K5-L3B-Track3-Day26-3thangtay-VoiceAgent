@@ -48,7 +48,11 @@ Trích từ phiên chạy thực tế `logs/transcript-279361d5.jsonl` (Deepgram
 | Từ chối đúng (ngoài phạm vi) | 4 / 4 |
 | Câu bịa thông tin | 0 |
 | Lỗi STT (nghe sai làm hỏng câu trả lời) | 0 |
-| Latency trung bình (s) | TODO (điền từ TTFB log terminal / kết quả đo của Người 2) |
+| Latency trung bình toàn lượt (s) | Chưa có mẫu end-to-end; một lượt TTS VieNeu độc lập có TTFB 5.372 s (không đại diện cho toàn pipeline) |
+
+Ghi chú về latency: key VieNeu hợp lệ và một request tổng hợp độc lập đã trả audio
+(120,480 byte, TTFB 5.372 s). Phiên voice tiếp theo bị VieNeu giới hạn trial trả HTTP 429,
+nên chưa thu được mẫu user-dứt-lời → bot-bắt-đầu-nói để tính trung bình/p90 toàn lượt.
 
 ## 4. Phân tích lỗi
 

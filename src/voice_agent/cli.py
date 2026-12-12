@@ -1,16 +1,19 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI: voice-agent {check, ask, eval, run, latency, submission-check}."""
 
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
+from .latency import load_latency_samples, summarize_latencies
 from .tools import search_knowledge
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
@@ -32,9 +35,9 @@ def count_todos(text: str) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     try:
         cfg = load_config()
+        cfg.validate()
         for key, value in cfg.summary().items():
             print(f"  {key:<18} {value}")
-        cfg.validate()
         kb = KnowledgeBase.from_file(cfg.knowledge_path)
     except (ConfigError, ValueError) as exc:
         print(f"\n✗ {exc}")
@@ -77,8 +80,7 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             {"X-API-Key": key, "Cartesia-Version": "2025-04-16"},
         ),
         "vieneu": (
-            (cfg.tts_base_url.rstrip("/") if cfg.tts_base_url else "https://api.vieneu.io/api/v1")
-            + "/voices",
+            "https://api.vieneu.io/api/v1/balance",
             {"Authorization": f"Bearer {key}"},
         ),
     }
@@ -89,7 +91,11 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
         return False, f"không kết nối được ({exc.__class__.__name__})"
     if status == 200:
         return True, "key hợp lệ"
-    if status in (401, 403):
+    if status == 401:
+        return False, f"key bị từ chối (HTTP {status})"
+    if status == 403 and provider == "vieneu":
+        return False, "key không có gói token đang hoạt động (HTTP 403)"
+    if status == 403:
         return False, f"key bị từ chối (HTTP {status})"
     if status == 429:
         return False, "hết quota / bị giới hạn (HTTP 429)"
@@ -122,6 +128,28 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0 if acc >= MIN_EVAL_ACCURACY else 1
 
 
+def cmd_latency(args: argparse.Namespace) -> int:
+    """Tổng hợp latency tự động từ các transcript JSONL."""
+    try:
+        paths = [
+            Path(match)
+            for value in args.paths
+            for match in (glob.glob(str(value)) or [str(value)])
+        ]
+        samples = load_latency_samples(paths)
+    except (OSError, ValueError) as exc:
+        print(f"✗ Không đọc được số liệu latency: {exc}")
+        return 1
+    summary = summarize_latencies(samples)
+    if summary is None:
+        print("Chưa có lượt latency hợp lệ trong các file đã chọn.")
+        return 1
+    print(f"Số lượt đo: {summary['count']}")
+    print(f"Trung bình: {summary['average_seconds']:.2f} giây")
+    print(f"P90: {summary['p90_seconds']:.2f} giây")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     """Chạy Pipecat runner. Runner cần ``bot()`` nằm trong module __main__."""
     try:
@@ -131,7 +159,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 1
     cmd = [sys.executable, "-m", "voice_agent.bot", "--host", args.host, "--port", str(args.port)]
     print(f"→ Mở trình duyệt: http://localhost:{args.port}/client  (Ctrl+C để dừng)")
-    return subprocess.call(cmd, env=os.environ.copy())
+    child_env = os.environ.copy()
+    child_env["PYTHONIOENCODING"] = "utf-8"
+    return subprocess.call(cmd, env=child_env)
 
 
 def has_video_link(text: str) -> bool:
@@ -218,6 +248,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev = sub.add_parser("eval", help="Đo retrieval accuracy trên eval/questions.json (offline)")
     ev.add_argument("--path", default=EVAL_PATH)
     ev.set_defaults(func=cmd_eval)
+
+    latency = sub.add_parser(
+        "latency", help="Tổng hợp latency trung bình và p90 từ transcript JSONL"
+    )
+    latency.add_argument("paths", nargs="+", type=Path)
+    latency.set_defaults(func=cmd_latency)
 
     run = sub.add_parser("run", help="Chạy voice agent, mở http://localhost:7860/client")
     run.add_argument("--host", default="localhost")
