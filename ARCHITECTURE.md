@@ -160,7 +160,8 @@ Kết quả kiểm tra kết nối và giới hạn bằng chứng: `docs/PROVID
 Trạng thái tích hợp mới: `docs/INTEGRATION_CHECK.md`. Đánh giá 20 câu giọng nói do
 Người 1 báo cáo được giữ trong `docs/EVALUATION.md`; không thay bằng số đo benchmark cũ.
 
-Code, tuning và hồ sơ đã có; trước khi nộp cần bật GitHub Actions cho repo fork,
-đợi CI xanh và xem lại video đủ ba tình huống, rõ hai nguồn tiếng. Đánh giá 20 câu
+Code, tuning và hồ sơ đã có; GitHub Actions đã được bật cho repo fork, hỗ trợ chạy tay
+workflow `quality`. Trước khi nộp kiểm tra CI xanh ở tab Actions và xem lại video đủ
+ba tình huống, rõ hai nguồn tiếng. Đánh giá 20 câu
 giọng nói của Người 1 dùng cấu hình 300 token; cấu hình 150 token chỉ có bộ tuning
 5 câu/profile, chưa chạy lại đủ 20 câu bằng micro.
