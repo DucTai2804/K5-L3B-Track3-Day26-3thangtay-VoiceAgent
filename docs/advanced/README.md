@@ -18,8 +18,8 @@ Thêm một tool có dữ liệu thay đổi, ví dụ `get_schedule(date)` đ�
 
 ## C. Đo latency tự động
 
-Viết một observer Pipecat (`pipecat.observers`) ghi thời điểm `UserStoppedSpeakingFrame` và
-`BotStartedSpeakingFrame` cho mỗi lượt, tính latency và ghi vào transcript JSONL. Thêm lệnh
+Gắn observer latency của Pipecat để đo từ lúc VAD xác nhận người dùng dứt lời đến
+`BotStartedSpeakingFrame`, tính latency và ghi vào transcript JSONL. Thêm lệnh
 `voice-agent latency logs/transcript-*.jsonl` in trung bình và p90.
 
 ### Cách chạy trong repo này

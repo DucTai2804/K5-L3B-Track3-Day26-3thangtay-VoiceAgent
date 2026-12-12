@@ -13,6 +13,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 LLM_PROVIDERS = ("openai", "anthropic")
+LLM_API_MODES = ("chat_completions", "responses")
 STT_PROVIDERS = ("openai", "deepgram")
 TTS_PROVIDERS = ("openai", "cartesia", "vieneu")
 
@@ -54,6 +55,7 @@ class AgentConfig:
     kb_min_score: float = 0.2
 
     llm_provider: str = "openai"
+    llm_api: str = "chat_completions"
     llm_model: str = ""
     llm_base_url: str = ""
     llm_temperature: float = 0.3
@@ -64,6 +66,7 @@ class AgentConfig:
 
     tts_provider: str = "openai"
     tts_model: str = ""
+    tts_base_url: str = ""
     tts_voice: str = "marin"
     tts_speed: float = 1.0
     tts_instructions: str = ""
@@ -91,6 +94,7 @@ class AgentConfig:
         """Ném ConfigError nếu cấu hình sai. Gom hết lỗi vào một thông báo."""
         errors: list[str] = []
         _check_choice(errors, "LLM_PROVIDER", self.llm_provider, LLM_PROVIDERS)
+        _check_choice(errors, "LLM_API", self.llm_api, LLM_API_MODES)
         _check_choice(errors, "STT_PROVIDER", self.stt_provider, STT_PROVIDERS)
         _check_choice(errors, "TTS_PROVIDER", self.tts_provider, TTS_PROVIDERS)
         _check_range(errors, "LLM_TEMPERATURE", self.llm_temperature, 0.0, 2.0)
@@ -162,15 +166,17 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
         kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
+        llm_api=get("LLM_API", "chat_completions").lower() or "chat_completions",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),
         llm_temperature=_parse(errors, "LLM_TEMPERATURE", get("LLM_TEMPERATURE", "0.3"), float),
         llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
-        tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
+        tts_provider=(tts_provider := get("TTS_PROVIDER", "openai").lower() or "openai"),
         tts_model=get("TTS_MODEL"),
-        tts_voice=get("TTS_VOICE", "marin"),
+        tts_base_url=get("TTS_BASE_URL"),
+        tts_voice=get("TTS_VOICE") or ("duyen-ha-my" if tts_provider == "vieneu" else "marin"),
         tts_speed=_parse(errors, "TTS_SPEED", get("TTS_SPEED", "1.0"), float),
         tts_instructions=get("TTS_INSTRUCTIONS"),
         vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.2"), float),

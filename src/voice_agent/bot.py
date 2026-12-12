@@ -15,13 +15,8 @@ import uuid
 
 from loguru import logger
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
-from pipecat.frames.frames import (
-    BotStartedSpeakingFrame,
-    LLMRunFrame,
-    TTSSpeakFrame,
-    UserStoppedSpeakingFrame,
-)
-from pipecat.observers.base_observer import BaseObserver, FramePushed
+from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -37,33 +32,24 @@ from pipecat.workers.runner import WorkerRunner
 
 from .config import AgentConfig, load_config
 from .knowledge import KnowledgeBase
-from .latency import LatencyTracker
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
 
 
-class TranscriptLatencyObserver(BaseObserver):
-    """Lưu latency mỗi lượt từ timestamp đơn điệu của frame Pipecat."""
+class TranscriptLatencyObserver(UserBotLatencyObserver):
+    """Append Pipecat's user-to-bot latency measurements to the transcript."""
 
     def __init__(self, transcript: TranscriptLogger):
-        super().__init__(observe_every_push=False)
+        super().__init__()
         self._transcript = transcript
-        self._tracker = LatencyTracker(self._write_measurement)
+        self.add_event_handler("on_latency_measured", self._write_latency)
 
-    async def on_push_frame(self, data: FramePushed):
-        if not data.first_push:
-            return
-        timestamp = data.timestamp / 1_000_000_000
-        if isinstance(data.frame, UserStoppedSpeakingFrame):
-            self._tracker.user_stopped(timestamp)
-        elif isinstance(data.frame, BotStartedSpeakingFrame):
-            self._tracker.bot_started(timestamp)
-
-    def _write_measurement(self, measurement: dict[str, float]) -> None:
-        latency = measurement["latency_seconds"]
-        self._transcript.write("latency", f"{latency:.3f}s", **measurement)
+    def _write_latency(self, observer, latency_seconds: float) -> None:
+        self._transcript.write(
+            "latency", f"{latency_seconds:.3f}s", latency_seconds=latency_seconds
+        )
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: AgentConfig):

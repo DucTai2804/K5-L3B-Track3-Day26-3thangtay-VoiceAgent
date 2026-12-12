@@ -39,7 +39,9 @@ def test_latency_tracker_emits_timestamps_and_duration():
 
 
 async def test_pipecat_observer_writes_one_latency_row_per_turn(tmp_path):
-    from pipecat.frames.frames import BotStartedSpeakingFrame, UserStoppedSpeakingFrame
+    from types import SimpleNamespace
+
+    from pipecat.frames.frames import BotStartedSpeakingFrame, VADUserStoppedSpeakingFrame
     from pipecat.observers.base_observer import FramePushed
     from pipecat.processors.frame_processor import FrameDirection
 
@@ -48,27 +50,30 @@ async def test_pipecat_observer_writes_one_latency_row_per_turn(tmp_path):
 
     transcript = TranscriptLogger("latency-test", tmp_path)
     observer = TranscriptLatencyObserver(transcript)
-    user_stopped = UserStoppedSpeakingFrame()
-    bot_started = BotStartedSpeakingFrame()
+    timestamps = iter((11.1, 11.25, 20.5, 21.0))
+    observer._now = lambda: next(timestamps)
+    processor = SimpleNamespace(name="test-processor")
 
-    await observer.on_push_frame(
-        FramePushed(None, None, user_stopped, FrameDirection.DOWNSTREAM, 1_000_000_000)
-    )
-    await observer.on_push_frame(
-        FramePushed(None, None, user_stopped, FrameDirection.DOWNSTREAM, 1_000_000_000,
-                    first_push=False)
-    )
-    await observer.on_push_frame(
-        FramePushed(None, None, bot_started, FrameDirection.DOWNSTREAM, 2_250_000_000)
-    )
-    await observer.on_push_frame(
-        FramePushed(
-            None, None, UserStoppedSpeakingFrame(), FrameDirection.DOWNSTREAM, 3_000_000_000
+    for stop, bot_start in ((10.0, 11.1), (20.0, 20.5)):
+        await observer.on_push_frame(
+            FramePushed(
+                processor,
+                processor,
+                VADUserStoppedSpeakingFrame(stop_secs=0, timestamp=stop),
+                FrameDirection.DOWNSTREAM,
+                int(stop * 1_000_000_000),
+            )
         )
-    )
-    await observer.on_push_frame(
-        FramePushed(None, None, BotStartedSpeakingFrame(), FrameDirection.DOWNSTREAM, 4_000_000_000)
-    )
+        await observer.on_push_frame(
+            FramePushed(
+                processor,
+                processor,
+                BotStartedSpeakingFrame(),
+                FrameDirection.DOWNSTREAM,
+                int(bot_start * 1_000_000_000),
+            )
+        )
+    await observer.cleanup()
 
     rows = [json.loads(line) for line in transcript.path.read_text(encoding="utf-8").splitlines()]
     assert [row["latency_seconds"] for row in rows] == [1.25, 1.0]
