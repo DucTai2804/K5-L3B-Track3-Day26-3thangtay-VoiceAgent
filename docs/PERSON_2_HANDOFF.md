@@ -12,18 +12,18 @@ latency của Người 3. Chi tiết kiểm chứng mới ở `docs/INTEGRATION_
 
 | Phần | Sản phẩm và bằng chứng |
 | --- | --- |
-| Kết nối dịch vụ | Deepgram Nova-3 STT, Grok gateway qua Responses HTTP, VieNeu V4 TTS; kiểm tra API và WebRTC thật đã qua trước khi hết quota |
-| Tuning | Ba profile trên KB mẫu, mỗi profile cùng năm câu tổng hợp; thêm một lượt 150 token; CSV lịch sử tại `docs/tuning/measurements.csv`. Bộ câu VinCoffee đã chuẩn bị, chưa đo lại |
+| Kết nối dịch vụ | Deepgram Nova-3 STT, Grok gateway qua Responses HTTP, VieNeu V4 TTS; key VieNeu mới đã tổng hợp HTTP 200 và chạy đủ 20 lượt WebRTC mới |
+| Tuning | Bốn profile × năm câu VinCoffee, 20/20 lượt đúng; số đo tại `docs/tuning/measurements-vincoffee.csv`; lịch sử KB mẫu giữ riêng |
 | Kiến trúc | `ARCHITECTURE.md`, khớp source và nêu rõ các hành vi chưa kiểm chứng |
-| Cấu hình đề xuất | VAD 0.6s, confidence 0.7, max tokens 300, interruptions true; cần xác minh lại trên VinCoffee. Template không có secret tại `configs/tuning/vincoffee.env.example` |
+| Cấu hình đề xuất | VAD 0.2s, confidence 0.7, max tokens 150, interruptions true; đã đo trên VinCoffee. Template không có secret tại `configs/tuning/vincoffee.env.example` |
 | Tái lập | `scripts/Start-Tuning.ps1`, `scripts/benchmark_voice.py`, `docs/TUNING_RUNBOOK.md` |
 | Hồ sơ Người 2 | Mục cá nhân trong `TEAM.md`, khai báo Codex trong `report/README.md` |
 | Chuẩn bị video | Kịch bản 1–2 phút và các tình huống trong `report/README.md`; chưa có video/link |
 
-Kết quả đo: baseline 7.081s, VAD 0.6s 6.315s, VAD 1.0s 6.197s. Cả ba đạt 5/5 về
-nội dung trong bộ thử; VAD 0.6s/1.0s không tách đôi câu như baseline. Các số này là
-latency tới PCM nhận tại client aiortc, không phải phép đo loa hoặc micro thật.
-Xem giới hạn, phương pháp và quyết định chọn cấu hình trong `docs/tuning/RESULTS.md`.
+Kết quả VinCoffee: PCM client trung bình baseline 6.286s, VAD 0.6s 6.865s, VAD 1.0s
+7.221s, concise 5.396s. Mỗi profile đúng 5/5; concise có observer trung bình 5.113s.
+Đây là âm thanh tổng hợp qua WebRTC, không phải phép đo micro/loa thật. Chi tiết và giới hạn
+ở `docs/tuning/VINCOFFEE_RESULTS.md`.
 
 ## Chỗ cần phối hợp khi ghép nhánh
 
@@ -57,13 +57,10 @@ không tái sử dụng số đo trên như kết quả của cấu hình khác.
 ## Những phần còn thiếu để nộp
 
 1. **KB/eval đã nhận:** 16 mục/20 câu, bốn câu ngoài phạm vi, retrieval sau ghép đạt 20/20.
-2. **Đánh giá cuối:** giữ báo cáo giọng nói 20 câu của Người 1 trong `docs/EVALUATION.md`;
-   Người 2 còn đo lại các profile VinCoffee trước khi kết luận cấu hình cuối cùng.
-3. **Quota:** VieNeu trial đã chạm 50 API call trong ngày 12/12/2026. Cấu hình concise
-   chưa hoàn tất; không tự retry khi còn giới hạn. Quota ngày mở lại 00:00 ngày 13/12,
-   giờ Việt Nam, nếu gói thử vẫn còn hiệu lực. Gia Nam chọn hoàn thiện code/tài liệu trước,
-   chưa nâng cấp dịch vụ. Chưa có cách phát tiếng cloud mới với key này trước reset.
-4. **Video:** chưa quay/upload Drive. Quay sau khi ghép KB và có quota: đúng tài liệu,
+2. **Đánh giá cuối:** giữ báo cáo 20 câu giọng nói của Người 1 ở cấu hình trước tuning;
+   vòng tuning VinCoffee mới đã hoàn tất 4 × 5 câu, không thay thế kiểm tra micro đủ bộ.
+3. **Dịch vụ:** key VieNeu mới hoạt động, không gặp lỗi quota trong vòng mới.
+4. **Video:** chưa quay/upload Drive. Quay trên app với cấu hình đã chọn: đúng tài liệu,
    ngoài phạm vi bị từ chối, ngắt lời. Kịch bản đã có sẵn trong báo cáo.
 5. **Tích hợp:** đã ghép local và chạy kiểm tra bên dưới; tiếp theo xác minh GitHub Actions và video
    mở được ở cửa sổ ẩn danh. Mỗi thành viên tự nộp link repo lên LMS.
@@ -76,4 +73,4 @@ không tái sử dụng số đo trên như kết quả của cấu hình khác.
 ```
 
 `submission-check` hiện chỉ còn thiếu link video. Không coi code/test xanh hoặc báo cáo
-không còn placeholder là bằng chứng đã đo đủ tuning trên domain mới và có video.
+không còn placeholder là bằng chứng đã có video. Tuning tổng hợp đã có bảng đo riêng.

@@ -19,11 +19,11 @@ Link video: <dán link Google Drive vào đây>
 Trạng thái: KB VinCoffee và observer latency đã được ghép từ `main`; chưa quay, chưa có link.
 Không đọc đáp án tự nghĩ; dùng câu hỏi có thông tin thực sự trong `knowledge/faq.md`.
 
-Cấu hình chọn sau tuning: `vad-balanced`, VAD 0.6s, max tokens 300. Ba cấu hình đã
-được đo đủ năm câu bằng âm thanh tổng hợp trên KB mẫu; bảng tại `docs/tuning/RESULTS.md`.
-Đã chuẩn bị bộ câu hỏi VinCoffee để đo lại; chưa có số đo domain mới.
-VieNeu trial đã hết quota 50 API/ngày tối 12/12; cần chờ reset 00:00 ngày 13/12/2026
-(giờ Việt Nam) hoặc quyền API hợp lệ khác trước khi quay để có âm thanh bot.
+Cấu hình chọn sau tuning: `concise`, VAD 0.2s, max tokens 150. Đã đo đủ bốn
+cấu hình × năm câu VinCoffee bằng âm thanh tổng hợp qua WebRTC, mỗi cấu hình đúng 5/5.
+PCM client trung bình concise 5.396s; observer 5.113s. Chi tiết:
+`docs/tuning/VINCOFFEE_RESULTS.md`. Key VieNeu mới hoạt động trong cả vòng đo.
+Chưa quay video hoặc kiểm tra micro đủ bộ ở cấu hình mới.
 
 | Thời gian dự kiến | Thao tác | Bằng chứng cần nghe/thấy |
 | --- | --- | --- |

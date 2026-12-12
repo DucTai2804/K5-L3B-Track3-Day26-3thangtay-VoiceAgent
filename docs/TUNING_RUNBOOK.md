@@ -2,16 +2,11 @@
 
 ## Trạng thái bàn giao
 
-Đã chuẩn bị kiến trúc theo source, bốn profile và bảng thu thập kết quả.
-Đã đo ba cấu hình × năm câu tổng hợp qua WebRTC, chọn `vad-balanced` (VAD 0.6s,
-300 token) cho KB mẫu trước đây. VinCoffee 16 mục đã được tích hợp; cần đo lại. Profile
-concise dừng sau một câu vì quota TTS; chưa hoàn
-thành bộ năm câu bằng micro hoặc video. Kết quả: `docs/tuning/RESULTS.md`.
-Môi trường kiểm tra ngày 12/12/2026 đã có `.venv` Python 3.12.16, Pipecat 1.18.0 và `.env`.
-Grok Responses HTTP, Deepgram và VieNeu đã xác thực; xem `docs/PROVIDER_CHECK.md`.
-Các ô trống là dữ liệu chưa đo, không phải kết quả đạt yêu cầu.
-VieNeu trial đã chạm 50 API call/ngày vào tối 12/12; chờ 00:00 ngày 13/12/2026
-(GMT+7) trước khi gọi thêm với trial này. Khởi động server không phục hồi quota.
+Đã đo **4 cấu hình × 5 câu VinCoffee** qua WebRTC tổng hợp với key VieNeu mới,
+20/20 lượt đúng và có số đo client/observer. Chọn `concise`: VAD 0.2s / 150 token.
+Kết quả: `docs/tuning/VINCOFFEE_RESULTS.md`; CSV: `docs/tuning/measurements-vincoffee.csv`.
+KB mẫu cũ giữ riêng tại `docs/tuning/RESULTS.md`. Chưa quay video hoặc đo micro đủ bộ
+ở cấu hình mới. Python 3.12.16, Pipecat 1.18.0; không gọi thêm benchmark nếu chỉ cần demo.
 
 ## 1. Cài môi trường và cấu hình dịch vụ
 
@@ -64,7 +59,7 @@ Vòng kiểm tra lịch sử trước đây dùng KB mẫu Voice Agent:
 
 KB VinCoffee đã bàn giao. Bộ câu mới mặc định trong benchmark gồm giờ mở cửa, best-seller,
 ưu đãi sinh viên, đặt bàn nhóm và câu giá vàng ngoài phạm vi.
-Chạy lại toàn bộ bốn profile trên cùng KB mới khi có quota TTS.
+Đã chạy đủ bốn profile trên KB mới; chỉ chạy lại khi cần đo một thay đổi mới.
 Không so trực tiếp số đo KB mẫu với KB VinCoffee. Không lấy thông tin quán từ suy đoán.
 
 ## 4. Chạy baseline và ba biến thể
@@ -114,8 +109,7 @@ Nếu bot lên tiếng trước cuối câu, ghi `cutoff=true`, không đổi la
 Manifest, từng lượt và log server nằm tại `logs/benchmark-<UTC timestamp>/`. Nếu API lỗi,
 script giữ các lượt đã hoàn tất và dừng; không điền số 0 cho lượt thiếu. `correct` để trống
 đến khi đối chiếu câu trả lời với KB. STT có thể tách câu hỏi và lời yêu cầu thành hai lượt;
-ghi lại hiện tượng này thay vì bỏ kết quả. KB VinCoffee đã được bàn giao nên cần chạy
-vòng đo mới khi có quota; số đo lịch sử giữ riêng.
+ghi lại hiện tượng này thay vì bỏ kết quả. Vòng VinCoffee mới đã hoàn tất; số đo KB mẫu lịch sử giữ riêng.
 
 ## 5. Thu thập bằng chứng thật
 

@@ -13,8 +13,8 @@ tại `8a4968a`, gồm bài Người 1 và Người 3. Giữ hồ sơ của cả
 | Bonus C của Người 3 | Giữ `TranscriptLatencyObserver`, ghi JSONL và lệnh `voice-agent latency`; unit test đã qua |
 | Hồ sơ nhóm | Giữ phần Trần Trọng Đức Tài và ThieuTheNgoc; bổ sung Nguyễn Gia Nam — 2A202603761 |
 | Kiểm tra source | 78 test pass, Ruff pass trên cây tích hợp cuối cùng |
-| Bộ câu tuning mới | Preflight offline: 4/4 câu trong KB tìm thấy, câu ngoài phạm vi không tìm thấy; chưa đo TTS/latency mới |
-| Server local | Đã khởi động với KB mới, `/client/` trả HTTP 200; chưa mở phiên TTS mới vì quota |
+| Bộ câu tuning mới | Đã đo 4 profile × 5 câu: 20/20 trả lời đúng, 20 mẫu PCM và observer; xem `tuning/VINCOFFEE_RESULTS.md` |
+| Server local | Khởi động lại với key mới và cấu hình concise; kiểm tra `/client/` trả HTTP 200 |
 
 Kiểm tra Grok/tool bằng API thật sau ghép đã đạt 3/3: giờ mở cửa trả 7h–22h30 và hạn
 nhận ship trước 22h; ưu đãi sinh viên trả đúng 15% vào thứ Ba/thứ Năm khi xuất trình
@@ -27,19 +27,15 @@ sample rate 24 kHz và lỗi an toàn. Các test từ Người 1 vẫn kiểm tr
 và payload tool; cập nhật theo service đã hợp nhất thay vì tên lớp nội bộ adapter cũ.
 Giữ nguyên observer/CLI latency của Người 3; không ghi đè bằng bộ đo client của Người 2.
 
-## Điều kiện để đo lại
+## Key mới và kết quả tuning
 
-Key VieNeu tại máy Người 2 chưa được thay từ phiên chiều 12/12, vốn đã bị chặn ở giới hạn
-50 API call/ngày. GET balance hiện trả HTTP 200 và còn token, nhưng token còn lại không
-chứng minh còn lượt synthesis; không coi balance pass là TTS pass và không gọi lại vòng
-benchmark hàng chục lượt khi chưa có điều kiện TTS phù hợp.
-Gia Nam đã xác nhận key/gói chưa đổi, nên giữ trạng thái chờ reset, không thử TTS thêm.
+Gia Nam đã thay key VieNeu. Synthesis thực trả HTTP 200; vòng 22:35–22:43 ngày
+12/12/2026 hoàn tất 20 lượt, không gặp 429. Cấu hình chọn `concise`: VAD 0.2s /
+150 token, PCM client trung bình 5.396s, observer trung bình 5.113s, đúng 5/5.
+Bảng mới: `docs/tuning/VINCOFFEE_RESULTS.md`; CSV: `docs/tuning/measurements-vincoffee.csv`.
+Số đo KB mẫu cũ giữ riêng, không trộn với VinCoffee.
 
-Số đo cũ `docs/tuning/RESULTS.md`/`measurements.csv` chỉ áp dụng KB mẫu có SHA đã ghi.
-Không dùng chúng làm kết quả tuning VinCoffee. VAD 0.6s là cấu hình đề xuất để thử lại,
-chưa khẳng định tối ưu cho KB mới.
-
-## Vòng tuning VinCoffee đã chuẩn bị
+## Vòng tuning VinCoffee đã hoàn tất
 
 Bốn câu trong tài liệu và một câu ngoài phạm vi, cùng audio đầu vào cho mỗi profile:
 
@@ -49,9 +45,8 @@ Bốn câu trong tài liệu và một câu ngoài phạm vi, cùng audio đầu
 4. Nhóm sáu người muốn đặt bàn họp nhóm trước được không?
 5. Giá vàng hôm nay bao nhiêu tiền một lượng? (phải từ chối)
 
-Script thêm yêu cầu trả lời một câu để giữ nhất quán với vòng trước. Chỉ chạy khi quota
-TTS đã mở lại hoặc có quyền API hợp lệ khác. Với trial cũ, mốc reset ngày là 00:00 ngày
-13/12/2026 (GMT+7), nếu trial vẫn còn hiệu lực.
+Script thêm yêu cầu trả lời một câu; cùng năm PCM được dùng lại trên bốn profile.
+Chạy lại lệnh dưới sẽ gọi API thật và tiêu thụ quota.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/benchmark_voice.py --question-set vincoffee
@@ -59,7 +54,7 @@ TTS đã mở lại hoặc có quyền API hợp lệ khác. Với trial cũ, m�
 
 Kết quả từng lượt bao gồm latency PCM tại client và danh sách `observer_latencies_s`
 do observer Người 3 ghi. Hai số có mốc đo khác nhau, không thay thế hoặc gộp làm một.
-Đối chiếu câu trả lời với KB mới trước khi điền độ đúng và chốt cấu hình/video.
+Đã đối chiếu cả 20 câu trả lời với KB; chưa kiểm tra micro hoặc barge-in trực tiếp.
 
 ## Bài nộp
 

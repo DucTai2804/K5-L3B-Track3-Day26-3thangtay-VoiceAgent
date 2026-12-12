@@ -1,7 +1,7 @@
 # Đánh giá end-to-end
 
-Hỏi bằng **giọng nói** toàn bộ câu trong `eval/questions.json` (cấu hình chốt trong
-`ARCHITECTURE.md`). Lấy câu STT nghe được và câu bot trả lời từ `logs/transcript-*.jsonl`.
+Bảng 20 câu dưới đây là đánh giá **giọng nói** của Người 1 trước vòng tuning mới
+(VAD 0.2s / 300 token). Cấu hình hiện chọn 150 token được đo riêng tại mục 5. Lấy câu STT nghe được và câu bot trả lời từ `logs/transcript-*.jsonl`.
 
 > 👀 Xem bài mẫu đã điền đầy đủ, có sơ đồ và biểu đồ: [`EVALUATION.example.md`](examples/EVALUATION.example.md)
 
@@ -48,14 +48,31 @@ Trích từ phiên chạy thực tế `logs/transcript-279361d5.jsonl` (Deepgram
 | Từ chối đúng (ngoài phạm vi) | 4 / 4 |
 | Câu bịa thông tin | 0 |
 | Lỗi STT (nghe sai làm hỏng câu trả lời) | 0 |
-| Latency trung bình toàn lượt (s) | Chưa có mẫu end-to-end; một lượt TTS VieNeu độc lập có TTFB 1.562 s (không đại diện cho toàn pipeline) |
+| Latency trung bình toàn lượt (s) | Phiên 279361d5 chưa có mẫu latency observer; số đo tuning mới xem mục 5 |
 
-Ghi chú về latency: key VieNeu mới hợp lệ và request tổng hợp độc lập trả audio
+Ghi chú lịch sử trước vòng tuning Người 2: key VieNeu mới hợp lệ và request tổng hợp độc lập trả audio
 (111,360 byte, TTFB 1.562 s). Phiên voice kiểm tra sau đó thu liên tục tiếng nói nền và bị ngắt
 trước khi bot trả lời, nên chưa thu được mẫu user-dứt-lời → bot-bắt-đầu-nói để tính trung bình/p90.
 
 ## 4. Phân tích lỗi
 
 1. **STT nghe nhầm từ mượn tiếng Anh và thanh điệu (Câu 9, 14, 15):** Deepgram `nova-3` chuyển `"MoMo"` thành `"mô mô"`, `"ship"` thành `"Shift"`, `"đổ"` thành `"đồ"`, và `"VAT"` thành `"VA"`. Nguyên nhân: từ viết tắt/từ vay mượn tiếng Anh lẫn trong câu tiếng Việt dễ bị nhận dạng theo âm gần giống. Tuy nhiên nhờ câu vẫn giữ được từ khóa chính (`quẹt thẻ`, `pha nhầm`, `hóa đơn`) nên `search_knowledge` và LLM vẫn hiểu đúng 100%. Đề xuất: bổ sung các biến thể từ khóa phổ biến vào heading hoặc giữ câu trả lời ngắn gọn, rõ ràng.
-2. **STT tách một câu nói ngập ngừng thành nhiều mảnh (Câu 5, 6, 7, 10, 13, 14, 15, 20):** Với `VAD_STOP_SECS=0.2`, khi người nói ngừng nhẹ giữa câu hoặc nói lặp để sửa (như Câu 10 `"tân nôi không, tận nơi không"`), STT ghi nhận thành 2–3 đoạn liên tiếp. Nguyên nhân: ngưỡng chờ im lặng mặc định `0.2s` khá nhạy. May mắn là `user_aggregator` (smart-turn) đã gộp đúng ngữ cảnh trước khi gọi LLM, nhưng nếu người nói ngập ngừng lâu hơn thì có thể bị cắt ngang; Người 2 sẽ tinh chỉnh `VAD_STOP_SECS` (thử `0.5–0.8s`) ở phần Tuning.
+2. **STT tách một câu nói ngập ngừng thành nhiều mảnh (Câu 5, 6, 7, 10, 13, 14, 15, 20):** Với `VAD_STOP_SECS=0.2`, khi người nói ngừng nhẹ giữa câu hoặc nói lặp để sửa (như Câu 10 `"tân nôi không, tận nơi không"`), STT ghi nhận thành 2–3 đoạn liên tiếp. Nguyên nhân: ngưỡng chờ im lặng mặc định `0.2s` khá nhạy. May mắn là `user_aggregator` (smart-turn) đã gộp đúng ngữ cảnh trước khi gọi LLM, nhưng nếu người nói ngập ngừng lâu hơn thì có thể bị cắt ngang; Người 2 đã so sánh 0.2/0.6/1.0s ở vòng tuning bổ sung bên dưới.
 3. **Độ trễ ở lượt cuối (Câu 20) tăng bất thường (~82s giữa user và assistant trong log):** Quan sát timestamp ở câu 20 (`1797083731.149` → `1797083813.593`) chậm hơn hẳn các câu trước (~15–20s hoàn thành cả nói). Nguyên nhân có thể do mạng/gateway Grok (`1gw.gwai.cloud`) hoặc VieNeu TTS phản hồi chậm cục bộ ở lượt đó. Cần theo dõi log `TTFB` từng service để tách rõ độ trễ thuộc về LLM hay TTS.
+
+## 5. Bổ sung tuning VinCoffee — Người 2, 12/12/2026
+
+Key VieNeu mới chạy đủ 4 profile × 5 câu tổng hợp qua WebRTC. Mỗi profile có 5 mẫu
+observer thật; tất cả 20 câu trả lời đã được đối chiếu đúng với FAQ (4 trong/1 ngoài phạm vi).
+
+| Profile | PCM client trung bình (s) | Observer trung bình (s) | Observer p90 (s) |
+| --- | ---: | ---: | ---: |
+| baseline (0.2s / 300 token) | 6.286 | 5.992 | 6.814 |
+| vad-balanced (0.6s / 300 token) | 6.865 | 6.561 | 8.026 |
+| vad-patient (1.0s / 300 token) | 7.221 | 6.922 | 8.167 |
+| concise (0.2s / 150 token), chọn | 5.396 | 5.113 | 5.374 |
+
+p90 nearest-rank với n=5 bằng max. Hai metric có mốc đo khác nhau, không gộp chung.
+Đây không phải phép đo micro/loa thật hoặc video barge-in; không thay thế bảng 20 câu
+của Người 1 và không khẳng định đã chạy lại toàn bộ 20 câu đó với giới hạn 150 token.
+Phương pháp, provenance, trade-off tách đoạn STT và CSV: [kết quả tuning](tuning/VINCOFFEE_RESULTS.md).
